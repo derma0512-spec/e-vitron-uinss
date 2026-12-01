@@ -1,6 +1,6 @@
 # 🖥️ E-VITRON — Sistem Layanan & Kurasi Penayangan Videotron UIN Siber Syekh Nurjati Cirebon
 
-**E-VITRON** (*Electronic Videotron System*) adalah aplikasi web berbasis **Laravel 13 & Filament v3 (PHP 8.3)** untuk digitalisasi layanan permohonan, kurasi konten, penjadwalan, dan pelaporan arsip penayangan pada perangkat layar videotron kampus **UIN Siber Syekh Nurjati Cirebon (UINSSC)** yang dikelola bersama **PUSTIKOM UINSSC**.
+**E-VITRON** (*Electronic Videotron System*) adalah aplikasi web berbasis **Laravel 13 & Filament v3 (PHP 8.3)** untuk digitalisasi layanan permohonan, kurasi konten, penjadwalan, audit penayangan, dan pelaporan arsip pada perangkat layar videotron kampus **UIN Siber Syekh Nurjati Cirebon (UINSSC)** yang dikelola bersama **UPT TIK (PUSTIKOM) UINSSC**.
 
 > **Catatan Penamaan Internal (*Legacy Identifier*):**  
 > Pada tahap awal pengembangan aplikasi ini bernama **SIPETRON** sebelum resmi berganti merek menjadi **E-VITRON**. Beberapa pengenal internal seperti [`config/sipetron.php`](config/sipetron.php), *cache key* `sipetron_settings_cache`, CSS [`public/css/sipetron-custom.css`](public/css/sipetron-custom.css), serta perintah Artisan `sipetron:*` sengaja dipertahankan untuk menjaga kompatibilitas kode dan pengujian.
@@ -20,7 +20,7 @@
 
 ## 🚀 Panduan Instalasi & Setup Lokal
 
-> **Penting tentang `.env.example`:** File `.env.example` bawaan masih disetel ke `DB_CONNECTION=sqlite` dan `BRIDGE_SSO_SIMULATE=false`. Untuk menjalankan aplikasi secara penuh di lingkungan lokal (misalnya Laragon), sesuaikan variabel database ke **MySQL** dan aktifkan simulasi SSO jika belum terhubung ke jaringan API kampus.
+> **Penting tentang `.env.example`:** File `.env.example` sudah dikonfigurasi sebagai templat siap produksi (`APP_ENV=production`, `APP_DEBUG=false`, `DB_CONNECTION=mysql`, `SESSION_DRIVER=database`, `CACHE_STORE=database`, `MAIL_MAILER=brevo`, `TRUSTED_PROXIES=127.0.0.1,::1`, `DEMO_QUICK_LOGIN=false`). Untuk pengembangan lokal (misalnya Laragon), cukup ubah `APP_ENV=local`, `APP_DEBUG=true`, kredensial MySQL lokal, dan aktifkan `BRIDGE_SSO_SIMULATE=true` bila belum terhubung ke jaringan API kampus.
 
 ```bash
 # 1. Masuk ke direktori proyek & instal dependensi
@@ -77,14 +77,20 @@ php artisan serve
 
 ---
 
-## 🔑 Akun Demo Bawaan (`DatabaseSeeder`)
+## 🔑 Akun Awal (Lokal vs Produksi)
 
-| Peran | Jalur Masuk | Username (`NIM / NIP / Email`) | Password | Catatan |
+* **Lingkungan Produksi (`APP_ENV=production`):** `DatabaseSeeder` otomatis melewati seluruh akun & pengajuan dummy. Buat akun **Super Admin** pertama secara aman langsung dari terminal server:
+  ```bash
+  php artisan evitron:admin --action=create --super
+  ```
+* **Lingkungan Lokal (`APP_ENV=local`):** `DatabaseSeeder` membuat akun uji lokal berikut dengan *password* yang dibaca dari `.env` lokal (`LOCAL_DEMO_ADMIN_PASSWORD` dan `LOCAL_DEMO_USER_PASSWORD`; jika kosong akan dibuat acak otomatis tanpa *hardcoded password*):
+
+| Peran | Jalur Masuk | Username (`NIM / NIP / Email`) | Sumber Password (`.env` Lokal) | Catatan |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin Pengelola** | `/login` atau `/admin` | `admin@uin.ac.id` | `admin123` | Akses penuh Panel Filament `/admin` |
-| **Mahasiswa (Pengaju 1)** | `/login` | `2208101001` | `password` | Pemilik 5 tiket pengajuan contoh |
-| **Mahasiswa (Pengaju 2)** | `/login` | `2388010999` | `password` | Pengaju FITK (`campus_sso`) |
-| **Dosen (Pengaju)** | `/login` | `198501012015011002` | `password` | Pengaju dosen (`campus_sso`) |
+| **Super Admin Lokal** | `/login` atau `/admin` | `admin@uin.ac.id` | `LOCAL_DEMO_ADMIN_PASSWORD` | Akses penuh Panel Filament `/admin` |
+| **Mahasiswa (Pengaju 1)** | `/login` | `2208101001` | `LOCAL_DEMO_USER_PASSWORD` | Pemilik 5 tiket pengajuan contoh |
+| **Mahasiswa (Pengaju 2)** | `/login` | `2388010999` | `LOCAL_DEMO_USER_PASSWORD` | Pengaju FITK (`campus_sso`) |
+| **Dosen (Pengaju)** | `/login` | `198501012015011002` | `LOCAL_DEMO_USER_PASSWORD` | Pengaju dosen (`campus_sso`) |
 
 *(Catatan: Pendaftaran mandiri di `/register` ditujukan bagi **Tendik / Mitra Eksternal**. Akun pendaftar baru otomatis berstatus `pending` dan tidak dapat masuk sebelum disetujui Administrator di menu **Persetujuan Akun**).*
 
@@ -160,36 +166,41 @@ Pada `App\Services\SubmissionDecisionService::requestRevision()`:
 ```text
 ├── app/
 │   ├── Console/Commands/
-│   │   └── CleanUserDemoData.php              # Command sipetron:clean-user-demo-data
+│   │   ├── CleanUserDemoData.php              # Command sipetron:clean-user-demo-data
+│   │   └── ManageAdminCommand.php             # Command evitron:admin (kelola Super Admin & Operator di VPS)
 │   ├── Filament/
-│   │   ├── Pages/                             # Dashboard, HistoryAndRecap, ManageSettings (4 Tab)
-│   │   ├── Resources/                         # SubmissionResource, UserResource, VideotronResource
+│   │   ├── Pages/                             # Dashboard, HistoryAndRecap, ManageSettings (5 Tab termasuk Tim Admin)
+│   │   ├── Resources/                         # SubmissionResource, UserResource, VideotronResource (+ Broadcast Audit)
 │   │   └── Widgets/                           # SubmissionTrendChartWidget, UpcomingBroadcastsWidget, VideotronUsageChartWidget
 │   ├── Http/
 │   │   ├── Controllers/                       # AuthController, HomeController, SubmissionController, NotificationController, RecapPrintController
-│   │   ├── Middleware/                        # EnsureAdminRole, EnsureApplicantRole, FilamentAuthenticate, PreventBackHistory
+│   │   ├── Middleware/                        # EnsureAdminRole, EnsureApplicantRole, FilamentAuthenticate, PreventBackHistory, SecurityHeaders
 │   │   ├── Requests/                          # StoreSubmissionRequest, SubmitRevisionRequest
 │   │   └── Responses/                         # FilamentLogoutResponse
+│   ├── Mail/Transport/
+│   │   └── BrevoApiTransport.php              # Transport email HTTPS API Brevo (port 443, aman bila SMTP diblokir)
 │   ├── Models/                                # User, Videotron, Submission, SubmissionRevision, SubmissionStatusHistory, Setting
 │   ├── Notifications/                         # AccountApprovalNotification, AdminAlertNotification, SubmissionStatusNotification, VideotronConditionNotification
 │   ├── Observers/                             # SubmissionObserver (auto-notify ke admin saat pengajuan baru)
 │   ├── Policies/                              # SubmissionPolicy (otorisasi view, downloadSurat, cancel, submitRevision)
 │   ├── Providers/                             # AppServiceProvider & Filament\AdminPanelProvider
 │   ├── Services/
+│   │   ├── AdminAccountService.php            # Manajemen akun Super Admin & Admin Operator (kuorum min. 1 Super Admin aktif)
 │   │   ├── ArchiveReportExportService.php     # Pembuat PDF Rekap (DomPDF) & Excel .xlsx native (ZipArchive)
 │   │   ├── BridgeSSOService.php               # Integrasi & mode simulasi API Bridge SSO UINSSC
-│   │   └── SubmissionDecisionService.php      # Logika Approve, RequestRevision, Reject, & MarkMaterialDownloaded
+│   │   └── SubmissionDecisionService.php      # Logika Approve, RequestRevision, Reject, Takedown Checklist, & MarkMaterialDownloaded
 │   └── Support/helpers.php                    # Fungsi global setting()
 ├── config/
-│   ├── services.php                           # Konfigurasi bridge_sso
-│   └── sipetron.php                           # Default penandatangan cetak laporan
+│   ├── services.php                           # Konfigurasi bridge_sso & brevo
+│   ├── sipetron.php                           # Default penandatangan cetak laporan
+│   └── trustedproxy.php                       # Konfigurasi TRUSTED_PROXIES untuk reverse proxy Nginx/cloud
 ├── database/
-│   ├── migrations/                            # 18 berkas migrasi skema & indeks performa jangka panjang
-│   └── seeders/                               # DatabaseSeeder, SettingSeeder, VideotronSeeder, AdminNotificationSeeder, DemoTrendSeeder, FixNotificationFormatSeeder, RemoveDuplicateNotificationsSeeder
+│   ├── migrations/                            # 20 berkas migrasi skema & indeks performa jangka panjang
+│   └── seeders/                               # DatabaseSeeder, SettingSeeder, VideotronSeeder, ExhibitionDemoSeeder, dll.
 ├── public/
 │   ├── css/sipetron-custom.css                # Styling kustom Panel Admin Filament
 │   ├── downloads/                             # Template surat resmi: Template-Surat-Permohonan-Videotron-UINSSC.docx
-│   ├── images/                                # Logo UINSSC, icon, & foto kampus aktif
+│   ├── images/                                # Logo UINSSC, icon, & 6 foto permanen public/images/videotrons/*.webp
 │   └── js/                                    # tailwind.js & alpine.min.js lokal (tanpa ketergantungan CDN saat offline)
 ├── resources/views/
 │   ├── admin/                                 # Template cetak & PDF admin (recap-pdf, recap-print, submission-single-pdf, partials/kop-surat)
@@ -204,7 +215,7 @@ Pada `App\Services\SubmissionDecisionService::requestRevision()`:
 │   ├── console.php                            # Command sipetron:prune-storage & jadwal harian 03:00 WIB
 │   └── web.php                                # Rute Auth, Beranda/Panduan, Pengajuan, Notifikasi, & Admin Export/Print
 ├── storage/app/private/surat_peminjaman/      # Penyimpanan privat PDF surat permohonan (non-public)
-└── tests/                                     # 1 Unit test + 14 Feature test suites (123 kasus uji)
+└── tests/                                     # 2 Unit test + 17 Feature test suites (19 kelas uji PHPUnit)
 ```
 
 ---
@@ -217,15 +228,21 @@ Pada `App\Services\SubmissionDecisionService::requestRevision()`:
   * `/pengajuan/{ticket_code}/surat` (`downloadSurat` — dilindungi `SubmissionPolicy::downloadSurat`, hanya pemilik tiket atau admin)
   * `/notifikasi/*` (JSON polling `cek-terbaru`, tandai baca, hapus semua)
 * **Panel Admin Filament (`/admin`, `FilamentAuthenticate` + `EnsureAdminRole`):**
-  * Menu utama: `Dashboard`, `Pengajuan`, `Persetujuan Akun`, `Kelola Videotron`, `Riwayat & Rekap`, `Pengaturan` (4 tab: Dokumen & Penandatanganan, Kebijakan Pengajuan, Layanan & Pengumuman, Kontak & Helpdesk)
+  * Menu utama: `Dashboard` (+ *Takedown Checklist* harian), `Pengajuan`, `Persetujuan Akun`, `Kelola Videotron` (+ *Audit Penayangan* per layar), `Riwayat & Rekap`, `Pengaturan` (5 tab: Dokumen & Penandatanganan, Kebijakan Pengajuan, Layanan & Pengumuman, Kontak & Helpdesk, serta Manajemen Tim Admin khusus **Super Admin**)
   * Ekspor & Cetak (`RecapPrintController` / `ArchiveReportExportService`): `/admin/history-and-recap/print`, `/admin/history-and-recap/export-pdf`, `/admin/submissions/{id}/print-pdf`, serta tombol `Ekspor Excel` & `Cetak PDF` di halaman `Riwayat & Rekap`.
 
 ---
 
-## ⚙️ Perintah Artisan Pemeliharaan
+## ⚙️ Perintah Artisan Pemeliharaan & Manajemen Admin
 
 ```bash
-# Membersihkan baris sessions, cache, dan cache_locks kedaluwarsa (terjadwal otomatis tiap 03:00 WIB)
+# Kelola akun Super Admin & Admin Operator secara aman dari terminal VPS
+# Aksi: list, create (--super), promote, demote, activate, deactivate, reset-password
+php artisan evitron:admin --action=create --super
+php artisan evitron:admin --action=list
+php artisan evitron:admin --action=reset-password
+
+# Membersihkan baris sessions, cache, cache_locks, & notifikasi lama (terjadwal otomatis tiap 03:00 WIB)
 php artisan sipetron:prune-storage
 
 # Membersihkan data pengajuan & notifikasi dummy untuk akun uji tertentu
@@ -234,37 +251,37 @@ php artisan sipetron:clean-user-demo-data 2388010023
 
 ---
 
-## 🌐 Checklist Deploy Produksi (Server PUSTIKOM)
+## 🌐 Checklist Deploy Produksi (Server UPT TIK / aaPanel Nginx)
 
-Panduan ini menjaga performa sistem saat diakses bersamaan oleh banyak pengguna tanpa mengubah alur aplikasi:
+Panduan ini menjaga performa dan keamanan sistem pada VPS Linux (termasuk aaPanel + Nginx + PHP 8.3 + MySQL):
 
 1. **Sesuaikan `.env` Produksi:**
    ```dotenv
    APP_ENV=production
    APP_DEBUG=false
-   APP_URL=https://domain-resmi-kampus.ac.id
+   APP_URL=https://evitron.uinssc.ac.id   # Gunakan http://<domain-sementara> saat belum ada SSL
+   SESSION_SECURE_COOKIE=true             # Set false selama masih HTTP, wajib true setelah HTTPS aktif
+   TRUSTED_PROXIES=127.0.0.1,::1
 
-   LOG_CHANNEL=daily
+   LOG_CHANNEL=stack
+   LOG_STACK=daily
+   LOG_DAILY_DAYS=14
    LOG_LEVEL=warning
 
-   # Disarankan database (atau redis bila tersedia) agar stabil saat sesi/request paralel ramai
    SESSION_DRIVER=database
    CACHE_STORE=database
 
-   # Aktifkan SSO resmi kampus & nonaktifkan mode simulasi lokal
+   # Aktifkan SSO resmi kampus & matikan seluruh mode demo/simulasi
    BRIDGE_SSO_ENABLED=true
    BRIDGE_SSO_SIMULATE=false
+   DEMO_QUICK_LOGIN=false
 
-   # Queue & Email (biarkan sync kecuali supervisor queue worker sudah aktif)
+   # Email Notifikasi: pilih "brevo" (HTTPS API port 443, aman bila port SMTP diblokir) atau "smtp"
    QUEUE_CONNECTION=sync
-   MAIL_MAILER=smtp
-   MAIL_HOST=smtp.domain-kampus.ac.id
-   MAIL_PORT=587
-   MAIL_SCHEME=null              # Biarkan null (otomatis smtp + STARTTLS di port 587, smtps di port 465)
-   MAIL_USERNAME=...
-   MAIL_PASSWORD=...
-   MAIL_FROM_ADDRESS=noreply@domain-kampus.ac.id
-   MAIL_FROM_NAME="E-VITRON UINSSC"
+   MAIL_MAILER=brevo
+   BREVO_API_KEY=...
+   MAIL_FROM_ADDRESS="evitron@uinssc.ac.id"
+   MAIL_FROM_NAME="E-VITRON UIN SSC"
    ```
    > **Mengapa `APP_ENV=production` & `QUEUE_CONNECTION=sync` Penting?**
    > * Di [`AppServiceProvider.php`](app/Providers/AppServiceProvider.php), `Model::shouldBeStrict(! $this->app->isProduction())` otomatis nonaktif pada mode `production` agar lalu lintas normal tidak gagal oleh pengecekan ketat pengembangan.
@@ -290,16 +307,17 @@ Panduan ini menjaga performa sistem saat diakses bersamaan oleh banyak pengguna 
    * * * * * cd /path/to/videotron-uin-ssc && php artisan schedule:run >> /dev/null 2>&1
    ```
 
-4. **Web Server, PHP OPcache, & Izin Direktori:**
-   * Arahkan *document root* web server ke folder `public/` (bukan root proyek).
-   * Pastikan ekstensi PHP **OPcache** aktif. Pada Apache, [`public/.htaccess`](public/.htaccess) sudah menyertakan `opcache.revalidate_freq 30` serta header `Cache-Control` (`max-age=2592000` untuk `.css`/`.js`/video dan `max-age=31536000, immutable` untuk gambar/font) sehingga browser pemohon menyimpan aset lokal seperti `public/js/tailwind.js` tanpa mengunduh ulang tiap halaman. Jika memakai **Nginx**, padankan konfigurasi caching statis serupa.
-   * Pastikan direktori `storage/` dan `bootstrap/cache/` dapat ditulis oleh *user* web server, serta `storage/app/private/surat_peminjaman` tidak diekspos ke publik.
+4. **Web Server (Nginx / aaPanel), PHP OPcache, & Izin Direktori:**
+   * Arahkan *document root* / *Running directory* web server ke folder `public/` (bukan root proyek), aktifkan URL rewrite preset `laravel5`, dan matikan `open_basedir` (*Anti-XSS attack* di aaPanel) agar `/public/index.php` dapat mengakses `vendor/` dan `storage/`.
+   * **Catatan Penting Nginx untuk Livewire / Filament v3:** Pada blok `location ~ .*\.(js|css)?$` dan `location ~ .*\.(gif|jpg|jpeg|png|bmp|swf|webp)$`, **wajib** tambahkan `try_files $uri /index.php?$query_string;` agar rute dinamis `/livewire/livewire.min.js` dan *preview* unggahan gambar tidak terkena `404 Not Found`. Tambahkan pula `client_max_body_size 25m;` dan `server_tokens off;` di blok `server { ... }`.
+   * Pastikan ekstensi PHP 8.3 (`pdo_mysql`, `mbstring`, `zip`, `gd` dengan WebP/JPEG/PNG, `intl`, `bcmath`, `exif`, `fileinfo`, **OPcache**) aktif.
+   * Pastikan direktori `storage/` dan `bootstrap/cache/` dimiliki oleh *user* web server (`www:www` di aaPanel atau `www-data:www-data`), serta `storage/app/private/surat_peminjaman` tidak diekspos ke publik.
 
 ---
 
 ## 🧪 Pengujian Otomatis & Standar Kualitas Kode
 
-Seluruh fitur utama, aturan bisnis, keamanan OWASP, dan tampilan responsif diuji otomatis menggunakan PHPUnit (**15 kelas uji, 123 kasus uji, 601 *assertions***):
+Seluruh fitur utama, aturan bisnis, keamanan OWASP, manajemen Super Admin, dan tampilan responsif diuji otomatis menggunakan PHPUnit (**19 kelas uji: 2 Unit + 17 Feature**):
 
 ```bash
 # Menjalankan seluruh rangkaian pengujian (menggunakan SQLite :memory: sesuai phpunit.xml)
@@ -310,6 +328,6 @@ vendor/bin/pint --dirty
 ```
 
 ### Keamanan Bawaan yang Diterapkan
-1. **Private Storage & Zero IDOR:** Berkas PDF surat (maksimal `2 MB`, validasi MIME & ekstensi `.pdf` ganda di `StoreSubmissionRequest` / `SubmitRevisionRequest`) disimpan di disk lokal privat `storage/app/private/surat_peminjaman` dan hanya disajikan lewat controller terotorisasi.
-2. **Sanitasi Input & URL Whitelist:** Tag HTML/`<script>`/`javascript:` dibersihkan di `StoreSubmissionRequest::sanitizePlainText()`, dan tautan materi dibatasi ke domain resmi `drive.google.com` atau `docs.google.com`.
-3. **Header Keamanan & Cache Control:** Respons rute terautentikasi menerapkan `PreventBackHistory` (`no-store`), `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, dan `Referrer-Policy`.
+1. **Private Storage, Anti-IDOR, & Header Aman:** Berkas PDF surat (maksimal `2 MB`, validasi MIME & ekstensi `.pdf` ganda di `StoreSubmissionRequest` / `SubmitRevisionRequest`) disimpan di disk lokal privat `storage/app/private/surat_peminjaman`, hanya disajikan lewat controller terotorisasi (`SubmissionPolicy::downloadSurat`), dilengkapi penjagaan *path traversal*, serta sanitasi header `Content-Disposition` melalui `Symfony\Component\HttpFoundation\HeaderUtils::makeDisposition()`.
+2. **Sanitasi Input & URL Whitelist:** Tag HTML/`<script>`/`javascript:` dibersihkan di `StoreSubmissionRequest::sanitizePlainText()`, data dinamis toast/notifikasi di-*escape* sebelum masuk DOM, dan tautan materi dibatasi ke domain resmi `drive.google.com` atau `docs.google.com`.
+3. **Header Keamanan, Rate Limiting, & RBAC Admin:** Middleware [`SecurityHeaders`](app/Http/Middleware/SecurityHeaders.php) menerapkan CSP, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, serta `HSTS` otomatis saat HTTPS; `PreventBackHistory` (`no-store`) aktif pada rute terautentikasi; *rate limiter* aktif pada `/login`, `/register`, `/pengajuan/simpan`, `/revisi`, dan `/admin/change-password`; serta pemisahan hak akses **Super Admin** dan **Admin Operator** dilengkapi kuorum minimal 1 Super Admin aktif.
