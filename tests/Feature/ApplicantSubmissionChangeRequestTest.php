@@ -198,6 +198,49 @@ class ApplicantSubmissionChangeRequestTest extends TestCase
         $this->assertStringContainsString('Surat Permohonan (PDF) baru', (string) $submission->last_applicant_change_summary);
     }
 
+    public function test_applicant_can_report_updated_file_inside_same_google_drive_folder(): void
+    {
+        $submission = Submission::create([
+            'ticket_code' => 'VTR-202612-0007',
+            'user_id' => $this->applicant->id,
+            'title' => 'Kuliah Umum Syariah',
+            'content_type' => 'video',
+            'video_duration_seconds' => 30,
+            'description' => 'Kuliah umum fakultas syariah.',
+            'pic_name' => 'Budi Pemohon',
+            'whatsapp' => '081234567890',
+            'gdrive_link' => 'https://drive.google.com/drive/folders/kuliah-umum-syariah',
+            'start_date' => now()->timezone('Asia/Jakarta')->addDays(1)->toDateString(),
+            'end_date' => now()->timezone('Asia/Jakarta')->addDays(4)->toDateString(),
+            'status' => 'disetujui',
+            'material_downloaded_at' => now()->subHour(),
+            'material_downloaded_by' => $this->admin->id,
+        ]);
+        $submission->videotrons()->attach([$this->videotronFitk->id, $this->videotronRektorat->id]);
+
+        Notification::fake();
+
+        $response = $this->actingAs($this->applicant)->post(route('pengajuan.change', $submission->ticket_code), [
+            'gdrive_link' => $submission->gdrive_link,
+            'content_updated_in_same_drive' => '1',
+            'start_date' => $submission->start_date->toDateString(),
+            'end_date' => $submission->end_date->toDateString(),
+            'change_reason' => 'File video di dalam folder Drive yang sama sudah diganti dengan versi pemateri terbaru.',
+        ]);
+
+        $response->assertRedirect(route('pengajuan.index', ['status' => 'menunggu']));
+        $response->assertSessionHas('success');
+
+        $submission->refresh();
+        $this->assertSame('menunggu', $submission->status);
+        $this->assertSame('https://drive.google.com/drive/folders/kuliah-umum-syariah', $submission->gdrive_link);
+        $this->assertNull($submission->material_downloaded_at);
+        $this->assertStringContainsString('folder Google Drive yang sama', (string) $submission->last_applicant_change_summary);
+
+        Notification::assertSentTo($this->admin, DatabaseNotification::class);
+        Notification::assertSentOnDemand(AdminSubmissionChangedNotification::class);
+    }
+
     public function test_change_request_rejects_no_op_submission_and_invalid_inputs(): void
     {
         Setting::set('max_display_days', 5, 'integer', 'policy');

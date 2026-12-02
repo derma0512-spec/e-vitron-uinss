@@ -23,6 +23,7 @@
             open: false,
             origGdrive: @js((string) ($submission->gdrive_link ?? '')),
             gdrive: @js((string) ($submission->gdrive_link ?? '')),
+            contentUpdatedInSameDrive: false,
             origStart: @js($origStartStr),
             startDate: @js($origStartStr),
             startDisplay: '',
@@ -51,6 +52,7 @@
             },
             get hasChanges() {
                 return (this.gdrive || '').trim() !== (this.origGdrive || '').trim()
+                    || this.contentUpdatedInSameDrive
                     || this.startDate !== this.origStart
                     || this.endDate !== this.origEnd
                     || this.fileName !== '';
@@ -209,6 +211,7 @@
             },
             resetForm() {
                 this.gdrive = this.origGdrive;
+                this.contentUpdatedInSameDrive = false;
                 this.startDate = this.origStart;
                 this.startDisplay = this.formatDisplayShort(this.origStart);
                 this.endDate = this.origEnd;
@@ -227,7 +230,7 @@
 
                 if (!this.hasChanges) {
                     e.preventDefault();
-                    this.clientError = 'Minimal ubah tautan Google Drive, tanggal tayang, atau lampirkan surat PDF baru.';
+                    this.clientError = 'Minimal ubah tautan Google Drive, centang pembaruan file di folder yang sama, ubah tanggal tayang, atau lampirkan surat PDF baru.';
                     return false;
                 }
 
@@ -343,12 +346,25 @@
                        class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:outline-none focus:border-[#0E4D3C] focus:ring-1 focus:ring-[#0E4D3C] font-mono shadow-2xs transition-colors">
                 <div class="text-[10.5px] leading-snug">
                     <span x-show="(gdrive || '').trim() === (origGdrive || '').trim()" class="text-slate-400">
-                        Biarkan sama jika materi tidak berubah.
+                        Biarkan tautan sama jika hanya mengganti isi file di dalam folder Drive yang sama.
                     </span>
                     <span x-show="(gdrive || '').trim() !== '' && (gdrive || '').trim() !== (origGdrive || '').trim()" x-cloak class="text-emerald-700 font-semibold">
                         ✓ Tautan materi baru akan dikirim ke admin.
                     </span>
                 </div>
+
+                <label x-show="(gdrive || '').trim() === (origGdrive || '').trim()"
+                       class="mt-1 flex items-start gap-2 rounded-lg border border-slate-200/90 bg-slate-50/70 hover:bg-slate-50 px-2.5 py-2 cursor-pointer select-none transition-colors">
+                    <input type="checkbox"
+                           name="content_updated_in_same_drive"
+                           value="1"
+                           x-model="contentUpdatedInSameDrive"
+                           @change="clientError = ''"
+                           class="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-[#0E4D3C] focus:ring-[#0E4D3C] cursor-pointer shrink-0">
+                    <span class="text-[11px] font-medium text-slate-700 leading-snug">
+                        Saya sudah memperbarui file materi di dalam tautan/folder Google Drive yang sama
+                    </span>
+                </label>
 
                 @if($submission->videotrons->count() > 1)
                     <div class="mt-1.5 rounded-xl bg-amber-50/80 border border-amber-200/80 p-2.5 text-[10.5px] text-amber-950 space-y-1.5">

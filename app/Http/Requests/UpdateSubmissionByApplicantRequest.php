@@ -71,6 +71,7 @@ class UpdateSubmissionByApplicantRequest extends FormRequest
                 'url',
                 'regex:/^https?:\/\/(drive|docs)\.google\.com\/[^\s]+$/i',
             ],
+            'content_updated_in_same_drive' => 'nullable|boolean',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
             'surat_peminjaman' => [
@@ -109,12 +110,13 @@ class UpdateSubmissionByApplicantRequest extends FormRequest
                 $startChanged = $newStart !== $existingStart;
                 $endChanged = $newEnd !== $existingEnd;
                 $gdriveChanged = $newGdrive !== '' && $newGdrive !== (string) $submission->gdrive_link;
+                $contentUpdatedInSameDrive = $this->boolean('content_updated_in_same_drive');
                 $suratChanged = $this->hasFile('surat_peminjaman');
 
-                if (! $startChanged && ! $endChanged && ! $gdriveChanged && ! $suratChanged) {
+                if (! $startChanged && ! $endChanged && ! $gdriveChanged && ! $contentUpdatedInSameDrive && ! $suratChanged) {
                     $validator->errors()->add(
                         'change_reason',
-                        'Minimal ubah salah satu dari tautan Google Drive, tanggal tayang, atau lampirkan surat permohonan baru.'
+                        'Minimal ubah tautan Google Drive, centang pembaruan file di folder yang sama, ubah tanggal tayang, atau lampirkan surat permohonan baru.'
                     );
 
                     return;

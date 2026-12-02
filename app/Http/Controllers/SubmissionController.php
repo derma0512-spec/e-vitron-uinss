@@ -468,6 +468,7 @@ class SubmissionController extends Controller
         $startChanged = $newStart !== $existingStart;
         $endChanged = $newEnd !== $existingEnd;
         $gdriveChanged = $newGdrive !== '' && $newGdrive !== $existingGdrive;
+        $contentUpdatedInSameDrive = $request->boolean('content_updated_in_same_drive');
         $suratChanged = $request->hasFile('surat_peminjaman');
         $reason = trim((string) $request->input('change_reason'));
 
@@ -477,6 +478,9 @@ class SubmissionController extends Controller
         if ($gdriveChanged) {
             $changeTags[] = 'Materi (Google Drive)';
             $changeDetails[] = 'Tautan Google Drive materi diperbarui oleh pemohon.';
+        } elseif ($contentUpdatedInSameDrive) {
+            $changeTags[] = 'Isi Materi (Folder Sama)';
+            $changeDetails[] = 'Isi file materi di dalam tautan/folder Google Drive yang sama telah diperbarui oleh pemohon.';
         }
 
         if ($startChanged || $endChanged) {
@@ -502,6 +506,7 @@ class SubmissionController extends Controller
             $request,
             $previousStatus,
             $gdriveChanged,
+            $contentUpdatedInSameDrive,
             $startChanged,
             $endChanged,
             $suratChanged,
@@ -532,8 +537,8 @@ class SubmissionController extends Controller
                 $updateData['surat_peminjaman'] = $request->file('surat_peminjaman')->store('surat_peminjaman', 'local');
             }
 
-            // Reset penanda unduh materi jika status sebelumnya sudah disetujui atau link materi berubah
-            if ($previousStatus === 'disetujui' || $gdriveChanged) {
+            // Reset penanda unduh materi jika status sebelumnya sudah disetujui atau materi berubah
+            if ($previousStatus === 'disetujui' || $gdriveChanged || $contentUpdatedInSameDrive) {
                 $updateData['material_downloaded_at'] = null;
                 $updateData['material_downloaded_by'] = null;
             }
