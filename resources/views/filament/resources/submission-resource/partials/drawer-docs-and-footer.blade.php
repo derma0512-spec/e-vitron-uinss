@@ -335,7 +335,7 @@
                 </div>
 
                 {{-- 4. Linimasa & Riwayat Catatan Tiket --}}
-                @if(($selected->status !== 'menunggu' && ($selected->admin_notes || $selected->statusHistories->isNotEmpty())) || $selected->revisions->isNotEmpty())
+                @if(($selected->status !== 'menunggu' && ($selected->admin_notes || $selected->statusHistories->isNotEmpty())) || $selected->revisions->isNotEmpty() || $selected->hasPendingApplicantChange() || $selected->statusHistories->count() > 1)
                     <div class="sipetron-info-card">
                         <div class="sipetron-card-header">
                             <div class="sipetron-card-title">

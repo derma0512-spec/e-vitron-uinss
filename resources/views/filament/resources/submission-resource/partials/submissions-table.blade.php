@@ -58,16 +58,19 @@
                             @php
                                 $isActive = ($selected && $selected->id === $item->id);
                                 $statusKey = $item->display_status;
-                                $statusBadge = match($statusKey) {
-                                    'menunggu' => ['bg' => '#FEF3C7', 'dot' => '#D97706', 'text' => '#B45309', 'label' => 'Perlu Direview'],
-                                    'revisi' => ['bg' => '#E0F2FE', 'dot' => '#0284C7', 'text' => '#0369A1', 'label' => 'Menunggu Perbaikan'],
-                                    'terjadwal' => ['bg' => '#CCFBF1', 'dot' => '#0D9488', 'text' => '#0F766E', 'label' => 'Terjadwal'],
-                                    'tayang' => ['bg' => '#DCFCE7', 'dot' => '#16A34A', 'text' => '#15803D', 'label' => 'Sedang Tayang'],
-                                    'selesai' => ['bg' => '#EEF2FF', 'dot' => '#6366F1', 'text' => '#4338CA', 'label' => 'Selesai'],
-                                    'ditolak' => ['bg' => '#FEE2E2', 'dot' => '#DC2626', 'text' => '#B91C1C', 'label' => 'Ditolak Admin'],
-                                    'dibatalkan' => ['bg' => '#F1F5F9', 'dot' => '#94A3B8', 'text' => '#475569', 'label' => 'Dibatalkan Pengaju'],
-                                    default => ['bg' => '#F1F5F9', 'dot' => '#64748B', 'text' => '#475569', 'label' => ucfirst($statusKey)],
-                                };
+                                $isApplicantChanged = $item->hasPendingApplicantChange();
+                                $statusBadge = $isApplicantChanged
+                                    ? ['bg' => '#FFEDD5', 'dot' => '#EA580C', 'text' => '#C2410C', 'border' => 'rgba(234, 88, 12, 0.24)', 'label' => 'Review Perubahan']
+                                    : match($statusKey) {
+                                        'menunggu' => ['bg' => '#FEF3C7', 'dot' => '#D97706', 'text' => '#B45309', 'border' => 'rgba(0, 0, 0, 0.05)', 'label' => 'Perlu Direview'],
+                                        'revisi' => ['bg' => '#E0F2FE', 'dot' => '#0284C7', 'text' => '#0369A1', 'border' => 'rgba(0, 0, 0, 0.05)', 'label' => 'Menunggu Perbaikan'],
+                                        'terjadwal' => ['bg' => '#CCFBF1', 'dot' => '#0D9488', 'text' => '#0F766E', 'border' => 'rgba(0, 0, 0, 0.05)', 'label' => 'Terjadwal'],
+                                        'tayang' => ['bg' => '#DCFCE7', 'dot' => '#16A34A', 'text' => '#15803D', 'border' => 'rgba(0, 0, 0, 0.05)', 'label' => 'Sedang Tayang'],
+                                        'selesai' => ['bg' => '#EEF2FF', 'dot' => '#6366F1', 'text' => '#4338CA', 'border' => 'rgba(0, 0, 0, 0.05)', 'label' => 'Selesai'],
+                                        'ditolak' => ['bg' => '#FEE2E2', 'dot' => '#DC2626', 'text' => '#B91C1C', 'border' => 'rgba(0, 0, 0, 0.05)', 'label' => 'Ditolak Admin'],
+                                        'dibatalkan' => ['bg' => '#F1F5F9', 'dot' => '#94A3B8', 'text' => '#475569', 'border' => 'rgba(0, 0, 0, 0.05)', 'label' => 'Dibatalkan Pengaju'],
+                                        default => ['bg' => '#F1F5F9', 'dot' => '#64748B', 'text' => '#475569', 'border' => 'rgba(0, 0, 0, 0.05)', 'label' => ucfirst($statusKey)],
+                                    };
                             @endphp
                             <tr 
                                 wire:key="sub-row-{{ $item->id }}"
@@ -157,7 +160,7 @@
                                 {{-- 5. Status Pengajuan --}}
                                 <td class="sipetron-col-status" style="white-space: nowrap; padding-left: 0.5rem; padding-right: 0.5rem;">
                                     <div class="sipetron-cell-center">
-                                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 700; background: {{ $statusBadge['bg'] }}; color: {{ $statusBadge['text'] }}; border: 1px solid rgba(0, 0, 0, 0.05);">
+                                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 700; background: {{ $statusBadge['bg'] }}; color: {{ $statusBadge['text'] }}; border: 1px solid {{ $statusBadge['border'] }};" @if($isApplicantChanged) title="{{ $item->last_applicant_change_summary }}" @endif>
                                             <span style="width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: {{ $statusBadge['dot'] }};"></span>
                                             {{ $statusBadge['label'] }}
                                         </span>

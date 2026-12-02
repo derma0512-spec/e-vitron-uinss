@@ -299,16 +299,18 @@
     @if($selected)
         @php
             $detailKey = $selected->display_status;
-            $detailBadge = match($detailKey) {
-                'menunggu' => ['bg' => '#FEF3C7', 'dot' => '#D97706', 'text' => '#B45309', 'label' => 'Perlu Direview'],
-                'revisi' => ['bg' => '#E0F2FE', 'dot' => '#0284C7', 'text' => '#0369A1', 'label' => 'Menunggu Perbaikan'],
-                'terjadwal' => ['bg' => '#CCFBF1', 'dot' => '#0D9488', 'text' => '#0F766E', 'label' => 'Terjadwal'],
-                'tayang' => ['bg' => '#DCFCE7', 'dot' => '#16A34A', 'text' => '#15803D', 'label' => 'Sedang Tayang'],
-                'selesai' => ['bg' => '#EEF2FF', 'dot' => '#6366F1', 'text' => '#4338CA', 'label' => 'Selesai'],
-                'ditolak' => ['bg' => '#FEE2E2', 'dot' => '#DC2626', 'text' => '#B91C1C', 'label' => 'Ditolak Admin'],
-                'dibatalkan' => ['bg' => '#F1F5F9', 'dot' => '#94A3B8', 'text' => '#475569', 'label' => 'Dibatalkan Pengaju'],
-                default => ['bg' => '#F1F5F9', 'dot' => '#64748B', 'text' => '#475569', 'label' => ucfirst($detailKey)],
-            };
+            $detailBadge = $selected->hasPendingApplicantChange()
+                ? ['bg' => '#FFEDD5', 'dot' => '#EA580C', 'text' => '#C2410C', 'label' => 'Review Perubahan']
+                : match($detailKey) {
+                    'menunggu' => ['bg' => '#FEF3C7', 'dot' => '#D97706', 'text' => '#B45309', 'label' => 'Perlu Direview'],
+                    'revisi' => ['bg' => '#E0F2FE', 'dot' => '#0284C7', 'text' => '#0369A1', 'label' => 'Menunggu Perbaikan'],
+                    'terjadwal' => ['bg' => '#CCFBF1', 'dot' => '#0D9488', 'text' => '#0F766E', 'label' => 'Terjadwal'],
+                    'tayang' => ['bg' => '#DCFCE7', 'dot' => '#16A34A', 'text' => '#15803D', 'label' => 'Sedang Tayang'],
+                    'selesai' => ['bg' => '#EEF2FF', 'dot' => '#6366F1', 'text' => '#4338CA', 'label' => 'Selesai'],
+                    'ditolak' => ['bg' => '#FEE2E2', 'dot' => '#DC2626', 'text' => '#B91C1C', 'label' => 'Ditolak Admin'],
+                    'dibatalkan' => ['bg' => '#F1F5F9', 'dot' => '#94A3B8', 'text' => '#475569', 'label' => 'Dibatalkan Pengaju'],
+                    default => ['bg' => '#F1F5F9', 'dot' => '#64748B', 'text' => '#475569', 'label' => ucfirst($detailKey)],
+                };
             $hasMaterialStage = in_array($selected->status, ['disetujui', 'selesai'], true);
             $latestRevision = $selected->revisions->first();
             $safeDriveUrl = preg_match('#^https?://#i', (string) $selected->gdrive_link) ? $selected->gdrive_link : null;

@@ -182,6 +182,14 @@
                                 <input type="email" wire:model.defer="helpdesk_email" class="sipetron-form-input" placeholder="info@uinssc.ac.id">
                                 <span class="sipetron-form-hint">Email resmi untuk korespondensi teknis dan pertanyaan pemohon.</span>
                             </div>
+
+                            {{-- Field Email Penerima Notifikasi Admin --}}
+                            <div class="sipetron-form-group sipetron-col-full">
+                                <label class="sipetron-form-label">Email Penerima Notifikasi Admin (Perubahan Pemohon)</label>
+                                <input type="text" wire:model.defer="admin_notification_emails" class="sipetron-form-input" placeholder="admin.videotron@uinssc.ac.id, upt.tik@uinssc.ac.id">
+                                <span class="sipetron-form-hint">Opsional. Masukkan alamat email tambahan (pisahkan dengan koma) untuk menerima notifikasi otomatis saat pemohon mengubah konten atau jadwal tayang. Tidak memerlukan password email penerima; selain alamat ini, email seluruh akun Admin aktif juga otomatis dikirimi notifikasi.</span>
+                                @error('admin_notification_emails') <span class="sipetron-form-error">{{ $message }}</span> @enderror
+                            </div>
                         </div>
                     </div>
 

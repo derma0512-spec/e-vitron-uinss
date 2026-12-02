@@ -36,6 +36,7 @@ Route::middleware(['auth', EnsureApplicantRole::class, PreventBackHistory::class
     Route::get('/{ticket_code}', [SubmissionController::class, 'show'])->name('show');
     Route::post('/{ticket_code}/batal', [SubmissionController::class, 'cancel'])->name('cancel');
     Route::post('/{ticket_code}/revisi', [SubmissionController::class, 'submitRevision'])->name('revision')->middleware('throttle:10,1');
+    Route::post('/{ticket_code}/perubahan', [SubmissionController::class, 'submitChange'])->name('change')->middleware('throttle:10,1');
 });
 
 // Rute Notifikasi Pengaju

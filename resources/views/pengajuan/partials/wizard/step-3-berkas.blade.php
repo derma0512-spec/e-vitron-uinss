@@ -194,8 +194,48 @@
                         </div>
 
                         <!-- Baris 3: Link Google Drive -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Link Google Drive (Bahan Tayang) <span class="text-rose-500">*</span></label>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-semibold text-slate-700">
+                                <span x-text="selectedVideotronDetails.length > 1 ? 'Link Folder Google Drive (Bahan Tayang Multi-Videotron)' : 'Link Google Drive (Bahan Tayang)'">Link Google Drive (Bahan Tayang)</span>
+                                <span class="text-rose-500">*</span>
+                            </label>
+
+                            <!-- Panduan Khusus Multi-Videotron: 1 Folder + Contoh Penamaan File Dinamis -->
+                            <div x-show="selectedVideotronDetails.length > 1"
+                                 x-cloak
+                                 x-transition:enter="transition ease-out duration-150"
+                                 x-transition:enter-start="opacity-0 -translate-y-1"
+                                 x-transition:enter-end="opacity-100 translate-y-0"
+                                 class="p-3 sm:p-3.5 rounded-xl bg-amber-50/90 border border-amber-200/90 space-y-2 shadow-2xs">
+                                <div class="flex items-start gap-2">
+                                    <div class="h-6 w-6 rounded-lg bg-amber-100 border border-amber-300/80 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0 flex-1 text-[11px] sm:text-xs text-amber-950 leading-relaxed">
+                                        <span class="font-bold block">Panduan Multi-Videotron: Gunakan 1 Folder Google Drive</span>
+                                        <span class="text-amber-900/90">
+                                            Karena Anda memilih <strong x-text="selectedVideotronDetails.length"></strong> videotron dengan ukuran layar berbeda, simpan seluruh file materi ke dalam <strong>1 Folder Google Drive</strong> dan beri nama file sesuai masing-masing videotron agar operator tidak tertukar saat menayangkan.
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-lg bg-white/95 border border-amber-200/80 p-2.5 space-y-1.5">
+                                    <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                                        Contoh Penamaan File di Dalam Folder:
+                                    </span>
+                                    <div class="space-y-1">
+                                        <template x-for="item in selectedVideotronDetails" :key="`fn-${item.id}`">
+                                            <div class="flex items-center justify-between gap-2 text-[11px] bg-amber-50/60 px-2 py-1 rounded border border-amber-100">
+                                                <span class="font-mono font-semibold text-slate-800 truncate" x-text="buildExampleFilename(item.name)"></span>
+                                                <span class="text-[10px] font-mono text-amber-900 bg-white px-1.5 py-0.5 rounded border border-amber-200 shrink-0" x-text="`${item.resolution} px`"></span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="relative">
                                 <input type="url" 
                                        name="gdrive_link" 
@@ -203,6 +243,7 @@
                                        @input="validateGdriveLink()"
                                        @blur="validateGdriveLink()"
                                        required 
+                                       :placeholder="selectedVideotronDetails.length > 1 ? 'https://drive.google.com/drive/folders/... (tautan 1 folder berisi file tiap videotron)' : 'https://drive.google.com/file/d/... atau https://drive.google.com/drive/folders/...'"
                                        placeholder="https://drive.google.com/file/d/... atau https://drive.google.com/drive/folders/..."
                                        class="w-full pl-10 pr-3.5 py-2.5 bg-white border rounded-xl text-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-[#0E4D3C] transition-all font-mono placeholder:text-slate-400 placeholder:text-xs"
                                        :class="formErrors.gdriveLink ? 'border-rose-400 bg-rose-50/20' : 'border-slate-300 focus:border-[#0E4D3C]'">
@@ -218,10 +259,15 @@
                                     </svg>
                                 </div>
                             </div>
-                            <!-- Petunjuk Izin Akses Dwibahasa (Indo & English) -->
-                            <div class="mt-1 flex items-center gap-1.5 text-[10.5px] sm:text-[11px] text-[#1E5546]">
-                                <svg class="w-3.5 h-3.5 text-[#0E4D3C] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span>Akses link wajib: <strong>Siapa saja yang memiliki link</strong> &bull; Maks. {{ setting('max_file_size_mb', 50) }} MB</span>
+                            <!-- Petunjuk Izin Akses & Saran Nama File -->
+                            <div class="flex flex-col gap-1 text-[10.5px] sm:text-[11px] text-[#1E5546]">
+                                <div class="flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5 text-[#0E4D3C] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span>Akses link wajib: <strong>Siapa saja yang memiliki link (Viewer)</strong> &bull; Maks. {{ setting('max_file_size', 50) }} MB</span>
+                                </div>
+                                <div x-show="selectedVideotronDetails.length === 1" x-cloak class="pl-5 text-slate-500">
+                                    Saran nama file: <span class="font-mono font-semibold text-slate-700" x-text="selectedVideotronDetails[0] ? buildExampleFilename(selectedVideotronDetails[0].name) : ''"></span>
+                                </div>
                             </div>
                             <p x-show="formErrors.gdriveLink" x-text="formErrors.gdriveLink" class="text-[11px] text-rose-600 mt-1 font-medium"></p>
                         </div>

@@ -319,7 +319,29 @@
             {{-- 2. Scrollable Body --}}
             <div class="sipetron-drawer-body">
                 
-                {{-- Konteks Status: Pre-check Siap Tayang / Catatan Revisi / Alasan Tolak / Status Unduh Materi --}}
+                {{-- Konteks Status: Perubahan Pemohon / Pre-check Siap Tayang / Catatan Revisi / Alasan Tolak / Status Unduh Materi --}}
+                @if($selected->hasPendingApplicantChange())
+                    <div style="background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 0.75rem; padding: 0.75rem 0.95rem; margin-bottom: 0.65rem;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+                            <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.78125rem; font-weight: 800; color: #9A3412;">
+                                <svg style="width: 15px; height: 15px; color: #EA580C; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                                <span>Perubahan Konten / Jadwal dari Pemohon</span>
+                            </div>
+                            <span style="font-size: 0.65625rem; font-weight: 700; color: #C2410C; background: #FFEDD5; padding: 0.15rem 0.45rem; border-radius: 9999px;">
+                                {{ $selected->last_applicant_change_at?->locale('id')->translatedFormat('d M Y, H:i') }} WIB
+                            </span>
+                        </div>
+                        <div style="font-size: 0.75rem; color: #7C2D12; line-height: 1.45; word-break: break-word; background: #FFFFFF; padding: 0.55rem 0.75rem; border-radius: 0.5rem; border: 1px solid #FED7AA;">
+                            {{ $selected->last_applicant_change_summary }}
+                        </div>
+                        <div style="font-size: 0.6875rem; color: #9A3412; margin-top: 0.4rem;">
+                            Harap periksa tautan materi atau jadwal tayang terbaru sebelum menyetujui ulang (dan unduh ulang file terbaru jika materi berubah).
+                        </div>
+                    </div>
+                @endif
+
                 @if($selected->status === 'menunggu')
                     @php
                         $preCheck = app(\App\Services\SubmissionDecisionService::class)->checkAvailabilityAndConflicts($selected);

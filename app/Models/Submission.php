@@ -31,6 +31,8 @@ class Submission extends Model
         'admin_notes',
         'material_downloaded_at',
         'material_downloaded_by',
+        'last_applicant_change_at',
+        'last_applicant_change_summary',
         'created_at',
     ];
 
@@ -38,6 +40,7 @@ class Submission extends Model
         'start_date' => 'date',
         'end_date' => 'date',
         'material_downloaded_at' => 'datetime',
+        'last_applicant_change_at' => 'datetime',
     ];
 
     /**
@@ -107,6 +110,22 @@ class Submission extends Model
     public function isMaterialDownloaded(): bool
     {
         return $this->material_downloaded_at !== null;
+    }
+
+    /**
+     * Tentukan apakah pemohon diperbolehkan mengajukan perubahan konten/jadwal secara mandiri.
+     */
+    public function canApplicantRequestChange(): bool
+    {
+        return in_array($this->display_status, ['menunggu', 'terjadwal', 'tayang'], true);
+    }
+
+    /**
+     * Tentukan apakah pengajuan sedang menunggu tinjauan ulang atas perubahan dari pemohon.
+     */
+    public function hasPendingApplicantChange(): bool
+    {
+        return $this->status === 'menunggu' && $this->last_applicant_change_at !== null;
     }
 
     public function materialDownloader(): BelongsTo

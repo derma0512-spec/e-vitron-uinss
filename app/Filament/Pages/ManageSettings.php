@@ -91,6 +91,8 @@ class ManageSettings extends Page
 
     public string $helpdesk_email = '';
 
+    public string $admin_notification_emails = '';
+
     public string $helpdesk_hours = '';
 
     public string $helpdesk_location = '';
@@ -182,6 +184,7 @@ class ManageSettings extends Page
         // Tab 4
         $this->helpdesk_whatsapp = (string) ($settings['helpdesk_whatsapp'] ?? ($settings['contact_whatsapp'] ?? '081234567890'));
         $this->helpdesk_email = (string) ($settings['helpdesk_email'] ?? ($settings['contact_email'] ?? 'info@uinssc.ac.id'));
+        $this->admin_notification_emails = (string) ($settings['admin_notification_emails'] ?? '');
         $this->helpdesk_hours = (string) ($settings['helpdesk_hours'] ?? ($settings['contact_service_hours'] ?? 'Senin – Jumat, 08.00 – 16.00 WIB'));
         $this->helpdesk_location = (string) ($settings['helpdesk_location'] ?? ($settings['contact_office_location'] ?? 'Gedung Rektorat Kampus UIN Siber Syekh Nurjati Cirebon'));
     }
@@ -434,7 +437,32 @@ class ManageSettings extends Page
             'max_display_days' => 'nullable|integer|min:1|max:365',
             'max_video_duration' => 'required|integer|min:5|max:300',
             'max_file_size' => 'required|integer|min:5|max:500',
+            'admin_notification_emails' => [
+                'nullable',
+                'string',
+                'max:500',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $raw = trim((string) $value);
+                    if ($raw === '') {
+                        return;
+                    }
+                    $items = preg_split('/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                    foreach ($items as $item) {
+                        if (! filter_var(trim($item), FILTER_VALIDATE_EMAIL)) {
+                            $fail("Alamat email notifikasi \"{$item}\" tidak valid.");
+
+                            return;
+                        }
+                    }
+                },
+            ],
         ]);
+
+        $normalizedAdminEmails = collect(preg_split('/[\s,;]+/', trim($this->admin_notification_emails), -1, PREG_SPLIT_NO_EMPTY) ?: [])
+            ->map(fn (string $email): string => strtolower(trim($email)))
+            ->unique()
+            ->implode(', ');
+        $this->admin_notification_emails = $normalizedAdminEmails;
 
         $rememberedMinDays = max(1, min(30, (int) ($this->min_days_before ?: 3)));
         $effectiveMinDays = $this->min_days_before_enabled ? $rememberedMinDays : 0;
@@ -475,6 +503,7 @@ class ManageSettings extends Page
             'contact_whatsapp' => ['value' => $this->helpdesk_whatsapp, 'type' => 'string', 'group' => 'helpdesk'],
             'helpdesk_email' => ['value' => $this->helpdesk_email, 'type' => 'string', 'group' => 'helpdesk'],
             'contact_email' => ['value' => $this->helpdesk_email, 'type' => 'string', 'group' => 'helpdesk'],
+            'admin_notification_emails' => ['value' => $normalizedAdminEmails, 'type' => 'string', 'group' => 'helpdesk'],
             'helpdesk_hours' => ['value' => $this->helpdesk_hours, 'type' => 'string', 'group' => 'helpdesk'],
             'contact_service_hours' => ['value' => $this->helpdesk_hours, 'type' => 'string', 'group' => 'helpdesk'],
             'helpdesk_location' => ['value' => $this->helpdesk_location, 'type' => 'string', 'group' => 'helpdesk'],

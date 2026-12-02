@@ -395,6 +395,21 @@
                 return 'Format Sesuai Tiap Layar';
             },
 
+            buildExampleFilename(videotronName) {
+                const rawTitle = (this.form.title || '').trim();
+                const cleanTitle = rawTitle
+                    ? rawTitle.replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).slice(0, 3).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('')
+                    : 'JudulKegiatan';
+                const shortTitle = (cleanTitle || 'JudulKegiatan').slice(0, 24);
+                const cleanScreen = String(videotronName || 'Videotron')
+                    .trim()
+                    .replace(/[^a-zA-Z0-9\s\-]/g, '')
+                    .replace(/\s+/g, '-');
+                const ext = this.form.contentType === 'poster' ? 'jpg' : 'mp4';
+
+                return `${shortTitle}_${cleanScreen}.${ext}`;
+            },
+
             get formattedDurationSummary() {
                 const sec = parseInt(this.form.videoDurationSeconds, 10) || 0;
                 if (sec <= 0) return '-';

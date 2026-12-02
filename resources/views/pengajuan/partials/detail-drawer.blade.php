@@ -175,6 +175,9 @@
     {{-- CARD 1: STATUS BANNER, FORM REVISI & PANDUAN PENGAJU --}}
     @include('pengajuan.partials.detail-drawer-revision-form')
 
+    {{-- CARD 1B: FORM PERUBAHAN KONTEN / JADWAL MANDIRI OLEH PEMOHON --}}
+    @include('pengajuan.partials.detail-drawer-change-form')
+
     {{-- ALERT KENDALA TEKNIS PERANGKAT VIDEOTRON (JIKA ADA PERANGKAT TERPILIH YANG BERKENDALA) --}}
     @php
         $troubledVideotrons = $submission->videotrons->filter(fn ($v) => in_array($v->condition, ['gangguan', 'dalam_perbaikan']) || ! (bool) $v->is_active);

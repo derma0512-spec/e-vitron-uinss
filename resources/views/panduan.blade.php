@@ -325,7 +325,15 @@
                                 <span class="h-2 w-2 rounded-full bg-[#D9A93B]"></span>
                             </span>
                             <div>
-                                <strong class="text-slate-800">Tindak Lanjut Revisi:</strong> Jika materi dinyatakan perlu revisi, pengaju dapat memperbarui link materi melalui menu <em>Pengajuan Saya</em> tanpa perlu membuat tiket baru.
+                                <strong class="text-slate-800">Multi-Videotron (1 Folder &amp; Penamaan File):</strong> Jika memilih lebih dari satu videotron dengan ukuran layar berbeda, kumpulkan seluruh file materi ke dalam <strong>1 Folder Google Drive</strong> dan beri nama file sesuai layar tujuan (contoh: <code class="font-mono text-[11px] bg-amber-50 px-1 py-0.5 rounded border border-amber-200">JudulKegiatan_Videotron-FITK.mp4</code>).
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100/80 border border-amber-200/60 mt-0.5 shadow-2xs">
+                                <span class="h-2 w-2 rounded-full bg-[#D9A93B]"></span>
+                            </span>
+                            <div>
+                                <strong class="text-slate-800">Revisi &amp; Perubahan Konten/Jadwal:</strong> Jika materi dinyatakan perlu revisi, atau jika terdapat perubahan pemateri/tanggal tayang setelah diajukan, pengaju dapat langsung mengajukan pembaruan melalui detail tiket di menu <em>Pengajuan Saya</em> tanpa perlu membuat tiket baru.
                             </div>
                         </li>
                         <li class="flex items-start gap-2.5">

@@ -800,12 +800,12 @@ class SecurityErrorAndRateLimitTest extends TestCase
         $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\VideotronSeeder', '--force' => true])
             ->assertExitCode(0);
 
-        $this->assertTrue((bool) Setting::get('min_days_before_enabled'));
+        $this->assertFalse((bool) Setting::get('min_days_before_enabled'));
         $this->assertSame(6, Videotron::count());
 
-        // Simulasi Admin PUSTIKOM mengubah pengaturan dan kondisi perangkat videotron
+        // Simulasi Admin UPT TIK mengubah pengaturan dan kondisi perangkat videotron
         Setting::set('helpdesk_whatsapp', '089911223344', 'string', 'helpdesk');
-        Setting::set('min_days_before_enabled', false, 'boolean', 'policy');
+        Setting::set('min_days_before_enabled', true, 'boolean', 'policy');
 
         $masjid = Videotron::where('name', 'Videotron Masjid')->firstOrFail();
         $masjid->update([
@@ -822,7 +822,7 @@ class SecurityErrorAndRateLimitTest extends TestCase
 
         Setting::clearCache();
         $this->assertSame('089911223344', Setting::get('helpdesk_whatsapp'));
-        $this->assertFalse((bool) Setting::get('min_days_before_enabled'));
+        $this->assertTrue((bool) Setting::get('min_days_before_enabled'));
 
         $masjid->refresh();
         $this->assertSame('gangguan', $masjid->condition);

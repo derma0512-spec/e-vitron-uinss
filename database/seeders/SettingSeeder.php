@@ -26,8 +26,9 @@ class SettingSeeder extends Seeder
             'institution_email' => ['value' => 'info@uinssc.ac.id', 'type' => 'string', 'group' => 'signatory'],
 
             // Tab 2: Kebijakan & Aturan Pengajuan
-            'min_days_before_enabled' => ['value' => true, 'type' => 'boolean', 'group' => 'policy'],
-            'min_days_before' => ['value' => 3, 'type' => 'integer', 'group' => 'policy'],
+            'min_days_before_enabled' => ['value' => false, 'type' => 'boolean', 'group' => 'policy'],
+            'min_days_before_last' => ['value' => 3, 'type' => 'integer', 'group' => 'policy'],
+            'min_days_before' => ['value' => 0, 'type' => 'integer', 'group' => 'policy'],
             'limit_display_days_enabled' => ['value' => false, 'type' => 'boolean', 'group' => 'policy'],
             'max_display_days' => ['value' => 0, 'type' => 'integer', 'group' => 'policy'],
             'max_video_duration' => ['value' => 30, 'type' => 'integer', 'group' => 'policy'],
@@ -45,6 +46,7 @@ class SettingSeeder extends Seeder
             'contact_whatsapp' => ['value' => '081234567890', 'type' => 'string', 'group' => 'helpdesk'],
             'helpdesk_email' => ['value' => 'info@uinssc.ac.id', 'type' => 'string', 'group' => 'helpdesk'],
             'contact_email' => ['value' => 'info@uinssc.ac.id', 'type' => 'string', 'group' => 'helpdesk'],
+            'admin_notification_emails' => ['value' => '', 'type' => 'string', 'group' => 'helpdesk'],
             'helpdesk_hours' => ['value' => 'Senin – Jumat, 08.00 – 16.00 WIB', 'type' => 'string', 'group' => 'helpdesk'],
             'contact_service_hours' => ['value' => 'Senin – Jumat: 08.00 – 16.00 WIB', 'type' => 'string', 'group' => 'helpdesk'],
             'helpdesk_location' => ['value' => 'Gedung Rektorat Kampus UIN Siber Syekh Nurjati Cirebon', 'type' => 'string', 'group' => 'helpdesk'],

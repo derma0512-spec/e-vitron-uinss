@@ -3,6 +3,9 @@
         @php
             $flashSuccess = session('success') ?? session('status');
             $flashError = session('error');
+            if (! $flashError && request()->routeIs('pengajuan.index') && isset($errors) && $errors->any()) {
+                $flashError = $errors->first();
+            }
             $isNotifFlash = false;
             if ($flashSuccess) {
                 $lowerCheck = strtolower($flashSuccess);
@@ -23,7 +26,9 @@
                 // Smart Title Matching
                 $title = 'Berhasil';
                 $lower = strtolower($flashSuccess);
-                if (str_contains($lower, 'revisi') || str_contains($lower, 'perbaikan')) {
+                if (str_contains($lower, 'perubahan')) {
+                    $title = 'Perubahan Berhasil Dikirim';
+                } elseif (str_contains($lower, 'revisi') || str_contains($lower, 'perbaikan')) {
                     $title = 'Perbaikan Berhasil Dikirim';
                 } elseif (str_contains($lower, 'batal')) {
                     $title = 'Pengajuan Dibatalkan';

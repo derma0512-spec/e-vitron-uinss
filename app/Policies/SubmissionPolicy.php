@@ -38,4 +38,12 @@ class SubmissionPolicy
     {
         return (int) $submission->user_id === (int) $user->id && $submission->status === 'revisi';
     }
+
+    /**
+     * Tentukan apakah pengaju dapat mengajukan perubahan konten/jadwal secara mandiri.
+     */
+    public function requestChange(User $user, Submission $submission): bool
+    {
+        return (int) $submission->user_id === (int) $user->id && $submission->canApplicantRequestChange();
+    }
 }

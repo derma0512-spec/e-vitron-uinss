@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSubmissionRequest;
 use App\Http\Requests\SubmitRevisionRequest;
+use App\Http\Requests\UpdateSubmissionByApplicantRequest;
 use App\Models\Submission;
 use App\Models\User;
 use App\Models\Videotron;
+use App\Notifications\AdminSubmissionChangedNotification;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Filament\Notifications\Actions\Action;
@@ -19,10 +21,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification as MailNotificationFacade;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
+use Throwable;
 
 class SubmissionController extends Controller
 {
@@ -432,6 +438,207 @@ class SubmissionController extends Controller
         }
 
         return back()->with('success', 'Perbaikan berhasil dikirim kembali ke admin!');
+    }
+
+    /**
+     * Memproses pengajuan perubahan konten (tautan Google Drive / surat) atau tanggal tayang oleh pemohon.
+     */
+    public function submitChange(UpdateSubmissionByApplicantRequest $request, string $ticket_code): RedirectResponse
+    {
+        $submission = $request->targetSubmission() ?? Submission::where('ticket_code', $ticket_code)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        if (! Gate::allows('requestChange', $submission)) {
+            return back()->with('error', 'Perubahan konten atau jadwal hanya dapat diajukan pada pengajuan yang masih aktif.');
+        }
+
+        $previousStatus = $submission->status;
+        $previousDisplayStatus = $submission->display_status;
+        $previousStatusLabel = Submission::getStatusLabel($previousDisplayStatus, 'admin');
+
+        $existingStart = $submission->start_date?->toDateString();
+        $existingEnd = $submission->end_date?->toDateString();
+        $existingGdrive = (string) $submission->gdrive_link;
+
+        $newStart = $request->filled('start_date') ? Carbon::parse((string) $request->input('start_date'))->toDateString() : $existingStart;
+        $newEnd = $request->filled('end_date') ? Carbon::parse((string) $request->input('end_date'))->toDateString() : $existingEnd;
+        $newGdrive = $request->filled('gdrive_link') ? trim((string) $request->input('gdrive_link')) : $existingGdrive;
+
+        $startChanged = $newStart !== $existingStart;
+        $endChanged = $newEnd !== $existingEnd;
+        $gdriveChanged = $newGdrive !== '' && $newGdrive !== $existingGdrive;
+        $suratChanged = $request->hasFile('surat_peminjaman');
+        $reason = trim((string) $request->input('change_reason'));
+
+        $changeDetails = [];
+        $changeTags = [];
+
+        if ($gdriveChanged) {
+            $changeTags[] = 'Materi (Google Drive)';
+            $changeDetails[] = 'Tautan Google Drive materi diperbarui oleh pemohon.';
+        }
+
+        if ($startChanged || $endChanged) {
+            $changeTags[] = 'Jadwal Tayang';
+            $oldRange = ($submission->start_date ? $submission->start_date->locale('id')->translatedFormat('d M Y') : '-')
+                .' – '
+                .($submission->end_date ? $submission->end_date->locale('id')->translatedFormat('d M Y') : '-');
+            $newRange = ($newStart ? Carbon::parse($newStart)->locale('id')->translatedFormat('d M Y') : '-')
+                .' – '
+                .($newEnd ? Carbon::parse($newEnd)->locale('id')->translatedFormat('d M Y') : '-');
+            $changeDetails[] = "Jadwal tayang diubah: {$oldRange} → {$newRange}.";
+        }
+
+        if ($suratChanged) {
+            $changeTags[] = 'Surat Permohonan (PDF)';
+            $changeDetails[] = 'Berkas Surat Permohonan (PDF) baru dilampirkan.';
+        }
+
+        $summaryText = implode(' ', $changeDetails).' Alasan: '.$reason;
+
+        DB::transaction(function () use (
+            $submission,
+            $request,
+            $previousStatus,
+            $gdriveChanged,
+            $startChanged,
+            $endChanged,
+            $suratChanged,
+            $newGdrive,
+            $newStart,
+            $newEnd,
+            $summaryText
+        ): void {
+            $updateData = [
+                'status' => 'menunggu',
+                'last_applicant_change_at' => now(),
+                'last_applicant_change_summary' => $summaryText,
+            ];
+
+            if ($gdriveChanged) {
+                $updateData['gdrive_link'] = $newGdrive;
+            }
+
+            if ($startChanged) {
+                $updateData['start_date'] = $newStart;
+            }
+
+            if ($endChanged) {
+                $updateData['end_date'] = $newEnd;
+            }
+
+            if ($suratChanged) {
+                $updateData['surat_peminjaman'] = $request->file('surat_peminjaman')->store('surat_peminjaman', 'local');
+            }
+
+            // Reset penanda unduh materi jika status sebelumnya sudah disetujui atau link materi berubah
+            if ($previousStatus === 'disetujui' || $gdriveChanged) {
+                $updateData['material_downloaded_at'] = null;
+                $updateData['material_downloaded_by'] = null;
+            }
+
+            $submission->update($updateData);
+
+            $submission->statusHistories()->create([
+                'user_id' => Auth::id(),
+                'from_status' => $previousStatus,
+                'to_status' => 'menunggu',
+                'notes' => 'Perubahan oleh pemohon: '.$summaryText,
+            ]);
+        });
+
+        $submission->refresh()->loadMissing(['videotrons', 'user']);
+
+        $this->notifyAdminsOfApplicantChange(
+            $submission,
+            $changeTags,
+            $changeDetails,
+            $reason,
+            $previousStatusLabel
+        );
+
+        return redirect()
+            ->route('pengajuan.index', ['status' => 'menunggu'])
+            ->with('success', "Perubahan untuk tiket {$submission->ticket_code} berhasil dikirim dan menunggu verifikasi ulang admin.");
+    }
+
+    /**
+     * Mengirim notifikasi portal (Filament Bell) dan email (via mailer/Brevo) kepada seluruh Admin aktif
+     * serta alamat email notifikasi admin yang dikonfigurasi di Pengaturan Sistem.
+     *
+     * @param  array<int, string>  $changeTags
+     * @param  array<int, string>  $changeDetails
+     */
+    private function notifyAdminsOfApplicantChange(
+        Submission $submission,
+        array $changeTags,
+        array $changeDetails,
+        string $reason,
+        string $previousStatusLabel
+    ): void {
+        $admins = User::activeAdmins()->get();
+        $tagsText = implode(', ', $changeTags);
+        $shortReason = Str::limit($reason, 110);
+
+        foreach ($admins as $admin) {
+            $notif = Notification::make()
+                ->title('Perubahan Pengajuan oleh Pemohon')
+                ->icon('heroicon-o-pencil-square')
+                ->iconColor('warning')
+                ->body("Tiket {$submission->ticket_code} ({$submission->title}): {$tagsText} diperbarui. Alasan: \"{$shortReason}\"")
+                ->actions([
+                    Action::make('view')
+                        ->label('Periksa Perubahan')
+                        ->button()
+                        ->size('xs')
+                        ->url(route('filament.admin.resources.submissions.index', ['selected' => $submission->id, 'from' => 'notification']))
+                        ->markAsRead(),
+                ]);
+
+            $admin->notifyNow($notif->toDatabase());
+        }
+
+        // Kumpulkan seluruh alamat email penerima (pengaturan admin_notification_emails + email akun Admin aktif)
+        $recipientEmails = [];
+        $configuredRaw = (string) setting('admin_notification_emails', '');
+        foreach (preg_split('/[\s,;]+/', $configuredRaw, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $rawEmail) {
+            $email = strtolower(trim($rawEmail));
+            if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $recipientEmails[$email] = $email;
+            }
+        }
+
+        foreach ($admins as $admin) {
+            $email = strtolower(trim((string) $admin->email));
+            if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $recipientEmails[$email] = $email;
+            }
+        }
+
+        if ($recipientEmails === []) {
+            return;
+        }
+
+        $mailNotification = new AdminSubmissionChangedNotification(
+            $submission,
+            $reason,
+            $changeDetails,
+            $previousStatusLabel
+        );
+
+        foreach ($recipientEmails as $email) {
+            try {
+                MailNotificationFacade::route('mail', $email)->notifyNow($mailNotification);
+            } catch (Throwable $e) {
+                Log::warning('Pengiriman email notifikasi perubahan pemohon ke admin gagal; notifikasi portal tetap tersimpan.', [
+                    'submission_id' => $submission->id,
+                    'ticket_code' => $submission->ticket_code,
+                    'recipient_email' => $email,
+                    'exception' => $e->getMessage(),
+                ]);
+            }
+        }
     }
 
     /**
