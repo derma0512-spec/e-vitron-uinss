@@ -448,6 +448,8 @@ class ManageSettings extends Page
 
     public function save(): void
     {
+        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+
         $this->validate([
             'signatory_admin_title' => 'required|string|max:255',
             'signatory_admin_name' => 'required|string|max:255',

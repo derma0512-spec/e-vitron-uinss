@@ -175,8 +175,8 @@ class VideotronPlaybackService
      */
     public function markTakenDown(Submission $submission, Videotron $videotron, User $admin): bool
     {
-        if (! $admin->isAdmin()) {
-            throw new DomainException('Hanya admin yang dapat mengonfirmasi penurunan konten videotron.');
+        if (! $admin->isActiveAdmin()) {
+            throw new DomainException('Hanya admin aktif yang dapat mengonfirmasi penurunan konten videotron.');
         }
 
         if (! in_array($submission->status, ['disetujui', 'selesai'], true)) {
@@ -208,8 +208,8 @@ class VideotronPlaybackService
      */
     public function markAllVideotronsTakenDown(Submission $submission, User $admin): int
     {
-        if (! $admin->isAdmin()) {
-            throw new DomainException('Hanya admin yang dapat mengonfirmasi penurunan konten videotron.');
+        if (! $admin->isActiveAdmin()) {
+            throw new DomainException('Hanya admin aktif yang dapat mengonfirmasi penurunan konten videotron.');
         }
 
         if (! in_array($submission->status, ['disetujui', 'selesai'], true)) {

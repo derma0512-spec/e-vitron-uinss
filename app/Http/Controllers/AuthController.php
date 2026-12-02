@@ -23,7 +23,7 @@ class AuthController extends Controller
     /**
      * Menampilkan halaman masuk (login) portal pengajuan & admin.
      */
-    public function showLogin(): Response|RedirectResponse
+    public function showLogin(Request $request): Response|RedirectResponse
     {
         if (Auth::check()) {
             /** @var User $currentUser */
@@ -33,8 +33,10 @@ class AuthController extends Controller
                 return redirect('/admin');
             }
 
-            if ($currentUser->isAdmin()) {
+            if ($currentUser->isAdmin() || ! $currentUser->isApproved()) {
                 Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
             } else {
                 return redirect()->route('home');
             }
@@ -50,7 +52,7 @@ class AuthController extends Controller
     /**
      * Menampilkan halaman pendaftaran akun lokal bagi Tendik & Mitra Luar.
      */
-    public function showRegister(): Response|RedirectResponse
+    public function showRegister(Request $request): Response|RedirectResponse
     {
         if (Auth::check()) {
             /** @var User $currentUser */
@@ -60,8 +62,10 @@ class AuthController extends Controller
                 return redirect('/admin');
             }
 
-            if ($currentUser->isAdmin()) {
+            if ($currentUser->isAdmin() || ! $currentUser->isApproved()) {
                 Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
             } else {
                 return redirect()->route('home');
             }
@@ -235,12 +239,12 @@ class AuthController extends Controller
         // 2. Skenario PENGAJU: Wajib menggunakan nomor identitas (angka)
         if (ctype_digit($input)) {
             $demoIdentifier = trim((string) config('services.demo.applicant_identifier'));
-            if (config('services.demo.quick_login') && $demoIdentifier !== '' && $input === $demoIdentifier) {
+            if (! app()->isProduction() && config('services.demo.quick_login') && $demoIdentifier !== '' && $input === $demoIdentifier) {
                 $localDemoApplicant = User::where('identifier', $input)
                     ->whereIn('role', ['mahasiswa', 'dosen'])
                     ->first();
 
-                if ($localDemoApplicant && Hash::check($password, $localDemoApplicant->password)) {
+                if ($localDemoApplicant && $localDemoApplicant->isApproved() && Hash::check($password, $localDemoApplicant->password)) {
                     Auth::login($localDemoApplicant, $request->boolean('remember'));
                     $request->session()->regenerate();
 
@@ -264,6 +268,12 @@ class AuthController extends Controller
                         return back()
                             ->withInput($request->only('identifier'))
                             ->with('error', 'Username atau password salah.');
+                    }
+
+                    if ($user && ! $user->isApproved()) {
+                        return back()
+                            ->withInput($request->only('identifier'))
+                            ->with('error', 'Akun Anda belum disetujui atau telah dinonaktifkan oleh Admin PUSTIKOM.');
                     }
 
                     if (! $user) {

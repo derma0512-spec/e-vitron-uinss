@@ -73,7 +73,7 @@ class UpcomingBroadcastsWidget extends Widget
                     'status_type' => $statusType,
                     'status_label' => $statusLabel,
                     'is_downloaded' => $sub->material_downloaded_at !== null,
-                    'gdrive_link' => $sub->gdrive_link,
+                    'gdrive_link' => $sub->safe_gdrive_url,
                     'url' => route('filament.admin.resources.submissions.index', ['selected' => $sub->id, 'from' => 'beranda']),
                 ];
             });

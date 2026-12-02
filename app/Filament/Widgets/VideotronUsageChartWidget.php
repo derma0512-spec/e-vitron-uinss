@@ -22,7 +22,7 @@ class VideotronUsageChartWidget extends ChartWidget
 
     public static function canView(): bool
     {
-        return auth()->user()?->isAdmin() ?? false;
+        return auth()->user()?->isActiveAdmin() ?? false;
     }
 
     protected function getType(): string

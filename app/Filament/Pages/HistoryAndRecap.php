@@ -500,6 +500,8 @@ class HistoryAndRecap extends Page
 
     public function exportPdf(): StreamedResponse
     {
+        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+
         return app(ArchiveReportExportService::class)->exportPdf(
             $this->getFilteredArchiveRecords(),
             $this->filterStatus,
@@ -510,6 +512,8 @@ class HistoryAndRecap extends Page
 
     public function exportCsv(): StreamedResponse
     {
+        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+
         return app(ArchiveReportExportService::class)->exportXlsx(
             $this->getFilteredArchiveRecords(),
             $this->filterStatus,
@@ -533,7 +537,7 @@ class HistoryAndRecap extends Page
     public function markSubmissionTakenDown(int $submissionId): void
     {
         $admin = auth()->user();
-        abort_unless($admin?->isAdmin(), 403);
+        abort_unless($admin?->isActiveAdmin(), 403);
 
         $submission = Submission::find($submissionId);
         if (! $submission) {

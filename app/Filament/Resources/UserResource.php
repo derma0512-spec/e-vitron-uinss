@@ -13,7 +13,9 @@ use Filament\Support\Enums\Alignment;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
 use Throwable;
 
@@ -153,6 +155,8 @@ class UserResource extends Resource
                             ->maxLength(500),
                     ])
                     ->action(function (User $record, array $data): void {
+                        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+
                         $record->update([
                             'account_status' => 'approved',
                         ]);
@@ -213,9 +217,14 @@ class UserResource extends Resource
                             ->maxLength(500),
                     ])
                     ->action(function (User $record, array $data): void {
-                        $record->update([
+                        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+
+                        $record->forceFill([
                             'account_status' => 'rejected',
-                        ]);
+                            'remember_token' => null,
+                        ])->save();
+
+                        self::revokeUserSessions($record);
 
                         try {
                             $record->notify(new AccountApprovalNotification(
@@ -262,9 +271,14 @@ class UserResource extends Resource
                         ->color('gray')
                     )
                     ->action(function (User $record): void {
-                        $record->update([
+                        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+
+                        $record->forceFill([
                             'account_status' => 'inactive',
-                        ]);
+                            'remember_token' => null,
+                        ])->save();
+
+                        self::revokeUserSessions($record);
 
                         Notification::make()
                             ->title('Akun Dinonaktifkan')
@@ -296,6 +310,8 @@ class UserResource extends Resource
                         ->color('gray')
                     )
                     ->action(function (User $record): void {
+                        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+
                         $record->update([
                             'account_status' => 'approved',
                         ]);
@@ -317,6 +333,16 @@ class UserResource extends Resource
     }
 
     /**
+     * Cabut seluruh sesi aktif pengguna pada driver session database.
+     */
+    private static function revokeUserSessions(User $record): void
+    {
+        if (config('session.driver') === 'database' && Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $record->id)->delete();
+        }
+    }
+
+    /**
      * Resolusi kategori akun pendaftar ('tendik' vs 'mitra') secara konsisten dari unit kerja / email.
      */
     public static function resolveApplicantCategory(User $record): string
@@ -328,4 +354,3 @@ class UserResource extends Resource
         return User::detectApplicantRole($record->unit_or_prodi, $record->email, $record->role ?: 'mitra');
     }
 }
-

@@ -96,8 +96,11 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
                 SecurityHeaders::class,
             ])
+            ->persistentMiddleware([
+                AuthenticateSession::class,
+            ])
             ->authMiddleware([
                 FilamentAuthenticate::class,
-            ]);
+            ], isPersistent: true);
     }
 }

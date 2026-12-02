@@ -313,7 +313,7 @@
                 };
             $hasMaterialStage = in_array($selected->status, ['disetujui', 'selesai'], true);
             $latestRevision = $selected->revisions->first();
-            $safeDriveUrl = preg_match('#^https?://#i', (string) $selected->gdrive_link) ? $selected->gdrive_link : null;
+            $safeDriveUrl = $selected->safe_gdrive_url;
             $picDisplayName = $selected->pic_name ?? $selected->user?->name ?? 'Pengaju';
             $picInitials = collect(explode(' ', trim($picDisplayName)))->filter()->map(fn($w) => strtoupper(substr($w, 0, 1)))->take(2)->join('');
             if (empty($picInitials)) {

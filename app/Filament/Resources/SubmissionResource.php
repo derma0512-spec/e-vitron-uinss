@@ -103,7 +103,7 @@ class SubmissionResource extends Resource
                                 Forms\Components\Actions\Action::make('openLink')
                                     ->icon('heroicon-m-arrow-top-right-on-square')
                                     ->tooltip('Buka link Google Drive')
-                                    ->url(fn ($record) => $record?->gdrive_link, shouldOpenInNewTab: true)
+                                    ->url(fn ($record) => $record?->safe_gdrive_url, shouldOpenInNewTab: true)
                             )
                             ->required()
                             ->columnSpanFull(),
@@ -224,7 +224,7 @@ class SubmissionResource extends Resource
 
                         Infolists\Components\TextEntry::make('gdrive_link')
                             ->label('Tautan Materi Google Drive')
-                            ->url(fn (Submission $record) => $record->gdrive_link, shouldOpenInNewTab: true)
+                            ->url(fn (Submission $record) => $record->safe_gdrive_url, shouldOpenInNewTab: true)
                             ->icon('heroicon-m-arrow-top-right-on-square')
                             ->columnSpan(2),
 
@@ -381,7 +381,8 @@ class SubmissionResource extends Resource
                         ->label('Buka Materi GDrive')
                         ->icon('heroicon-m-arrow-top-right-on-square')
                         ->color('gray')
-                        ->url(fn (Submission $record) => $record->gdrive_link, shouldOpenInNewTab: true),
+                        ->visible(fn (Submission $record): bool => $record->safe_gdrive_url !== null)
+                        ->url(fn (Submission $record) => $record->safe_gdrive_url, shouldOpenInNewTab: true),
 
                     // Tindakan 1: Setujui Pengajuan (dengan backend validation)
                     Tables\Actions\Action::make('approve')

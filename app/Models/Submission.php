@@ -13,6 +13,16 @@ class Submission extends Model
 {
     use HasFactory;
 
+    /**
+     * Regex ketat untuk tautan Google Drive/Docs (wajib HTTPS, tanpa spasi atau karakter pemutus HTML/JS).
+     */
+    public const GDRIVE_URL_REGEX = '/^https:\/\/(drive|docs)\.google\.com\/[^\s\'"<>`\\\\]+$/i';
+
+    /**
+     * Jeda minimal (menit) antar permintaan perubahan mandiri oleh pemohon pada tiket yang sama.
+     */
+    public const APPLICANT_CHANGE_COOLDOWN_MINUTES = 10;
+
     protected $fillable = [
         'ticket_code',
         'user_id',
@@ -71,6 +81,43 @@ class Submission extends Model
     }
 
     /**
+     * Validasi dan kembalikan tautan Google Drive/Docs yang aman untuk dirender sebagai href.
+     */
+    public static function sanitizeGdriveUrl(?string $url): ?string
+    {
+        $trimmed = trim((string) $url);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (preg_match(self::GDRIVE_URL_REGEX, $trimmed) !== 1) {
+            return null;
+        }
+
+        if (filter_var($trimmed, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+
+        $parsed = parse_url($trimmed);
+        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+
+        if ($scheme !== 'https' || ! in_array($host, ['drive.google.com', 'docs.google.com'], true)) {
+            return null;
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Accessor tautan Google Drive aman (null jika skema/host tidak valid).
+     */
+    public function getSafeGdriveUrlAttribute(): ?string
+    {
+        return self::sanitizeGdriveUrl($this->gdrive_link);
+    }
+
+    /**
      * URL terproteksi untuk berkas surat peminjaman (PDF)
      */
     public function getSuratPeminjamanUrlAttribute(): ?string
@@ -126,6 +173,25 @@ class Submission extends Model
     public function hasPendingApplicantChange(): bool
     {
         return $this->status === 'menunggu' && $this->last_applicant_change_at !== null;
+    }
+
+    /**
+     * Hitung sisa waktu jeda (menit) sebelum pemohon boleh mengirim perubahan berikutnya pada tiket ini.
+     */
+    public function applicantChangeCooldownRemainingMinutes(): int
+    {
+        if ($this->last_applicant_change_at === null) {
+            return 0;
+        }
+
+        $nextAllowedAt = $this->last_applicant_change_at->copy()->addMinutes(self::APPLICANT_CHANGE_COOLDOWN_MINUTES);
+        if (now()->gte($nextAllowedAt)) {
+            return 0;
+        }
+
+        $remainingSeconds = now()->diffInSeconds($nextAllowedAt);
+
+        return max(1, (int) ceil($remainingSeconds / 60));
     }
 
     public function materialDownloader(): BelongsTo

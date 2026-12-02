@@ -32,7 +32,7 @@
     </script>
     @auth
     <script>
-        window.location.replace("{{ Auth::user()->role === 'admin' ? url('/admin') : route('home') }}");
+        window.location.replace("{{ Auth::user()->isActiveAdmin() ? url('/admin') : route('home') }}");
     </script>
     @endauth
 
@@ -396,7 +396,7 @@
                         </button>
                     </form>
 
-                    @if(config('services.demo.quick_login'))
+                    @if(! app()->isProduction() && config('services.demo.quick_login'))
                         <!-- Akses Cepat Demo Pameran (Hanya muncul saat saklar demo Railway aktif) -->
                         <div class="mt-3.5 pt-3 border-t border-[#DCE7DF]/80" data-testid="demo-quick-login">
                             <div class="flex items-center justify-between mb-2 px-0.5">

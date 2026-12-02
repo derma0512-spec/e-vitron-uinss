@@ -22,7 +22,7 @@ class BridgeSSOService
         $this->enabled = (bool) config('services.bridge_sso.enabled', true);
         $this->baseUrl = rtrim((string) config('services.bridge_sso.base_url', 'https://bridge.uinssc.ac.id'), '/');
         $this->timeout = (int) config('services.bridge_sso.timeout', 8);
-        $this->simulate = (bool) config('services.bridge_sso.simulate', false);
+        $this->simulate = ! app()->isProduction() && (bool) config('services.bridge_sso.simulate', false);
     }
 
     /**
@@ -66,7 +66,7 @@ class BridgeSSOService
         }
 
         // Mode Simulasi untuk pengujian lokal saat server kampus belum bisa dijangkau
-        if ($this->simulate) {
+        if ($this->simulate && ! app()->isProduction()) {
             return $this->simulateLogin($username, $password);
         }
 

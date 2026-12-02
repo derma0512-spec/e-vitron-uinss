@@ -4,11 +4,12 @@ namespace App\Notifications;
 
 use App\Models\Submission;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
-class AdminSubmissionChangedNotification extends Notification
+class AdminSubmissionChangedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -22,7 +23,9 @@ class AdminSubmissionChangedNotification extends Notification
         public string $changeReason,
         public array $changeDetails,
         public string $previousStatusLabel
-    ) {}
+    ) {
+        $this->afterCommit();
+    }
 
     /**
      * Kanal pengiriman email notifikasi untuk admin.

@@ -17,23 +17,33 @@ class EnsureApplicantRole
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (Auth::check() && Auth::user()->role === 'admin') {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => 'Akun Administrator tidak dapat mengakses portal pemohon.',
-                    'redirect' => url('/admin/submissions'),
-                ], 403);
+        if (Auth::check()) {
+            $user = Auth::user();
+
+            if (! $user->isApproved()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'message' => 'Akun Anda belum disetujui atau telah dinonaktifkan oleh Admin PUSTIKOM.',
+                    ], 403);
+                }
+
+                return redirect()->route('login')->with('error', 'Akun Anda belum disetujui atau telah dinonaktifkan oleh Admin PUSTIKOM.');
             }
 
-            return $this->handleAdminRedirect($request);
-        }
+            if ($user->isActiveAdmin()) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'message' => 'Akun Administrator tidak dapat mengakses portal pemohon.',
+                        'redirect' => url('/admin/submissions'),
+                    ], 403);
+                }
 
-        if (Auth::check() && (Auth::user()->account_status ?? 'approved') !== 'approved') {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('login')->with('error', 'Akun Anda belum disetujui atau telah dinonaktifkan oleh Admin PUSTIKOM.');
+                return $this->handleAdminRedirect($request);
+            }
         }
 
         return $next($request);

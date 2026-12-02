@@ -5,6 +5,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RecapPrintController;
 use App\Http\Controllers\SubmissionController;
+use App\Http\Middleware\EnsureAccountApproved;
 use App\Http\Middleware\EnsureAdminRole;
 use App\Http\Middleware\EnsureApplicantRole;
 use App\Http\Middleware\PreventBackHistory;
@@ -21,7 +22,7 @@ Route::get('/admin/login', function () {
 });
 
 // Beranda & Informasi (Wajib Login Terlebih Dahulu)
-Route::middleware(['auth', PreventBackHistory::class])->group(function () {
+Route::middleware(['auth', EnsureAccountApproved::class, PreventBackHistory::class])->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
     Route::get('/informasi', [HomeController::class, 'panduan'])->name('panduan');
     Route::get('/pengajuan/{ticket_code}/surat', [SubmissionController::class, 'downloadSurat'])->name('pengajuan.surat');
@@ -34,9 +35,9 @@ Route::middleware(['auth', EnsureApplicantRole::class, PreventBackHistory::class
     Route::post('/simpan', [SubmissionController::class, 'store'])->name('store')->middleware('throttle:10,1');
     Route::get('/{ticket_code}/cetak', [SubmissionController::class, 'printProof'])->name('print')->middleware('throttle:20,1');
     Route::get('/{ticket_code}', [SubmissionController::class, 'show'])->name('show');
-    Route::post('/{ticket_code}/batal', [SubmissionController::class, 'cancel'])->name('cancel');
+    Route::post('/{ticket_code}/batal', [SubmissionController::class, 'cancel'])->name('cancel')->middleware('throttle:10,1');
     Route::post('/{ticket_code}/revisi', [SubmissionController::class, 'submitRevision'])->name('revision')->middleware('throttle:10,1');
-    Route::post('/{ticket_code}/perubahan', [SubmissionController::class, 'submitChange'])->name('change')->middleware('throttle:10,1');
+    Route::post('/{ticket_code}/perubahan', [SubmissionController::class, 'submitChange'])->name('change')->middleware('throttle:5,10');
 });
 
 // Rute Notifikasi Pengaju

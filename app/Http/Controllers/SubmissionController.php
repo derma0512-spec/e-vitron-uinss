@@ -13,6 +13,7 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 use Filament\Notifications\Actions\Action;
 use Filament\Notifications\Notification;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,55 +144,87 @@ class SubmissionController extends Controller
             ]);
         }
 
-        $submission = DB::transaction(function () use ($request) {
-            $suratPath = null;
-            if ($request->hasFile('surat_peminjaman')) {
-                $suratPath = $request->file('surat_peminjaman')->store('surat_peminjaman', 'local');
+        $suratPath = null;
+        if ($request->hasFile('surat_peminjaman')) {
+            $suratPath = $request->file('surat_peminjaman')->store('surat_peminjaman', 'local');
+        }
+
+        $validated = $request->validated();
+        $submission = null;
+        $maxAttempts = 3;
+
+        try {
+            for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+                try {
+                    $submission = DB::transaction(function () use ($validated, $suratPath) {
+                        $prefix = 'VTR-'.now()->format('Ym').'-';
+                        $latestCode = Submission::query()
+                            ->where('ticket_code', 'like', $prefix.'%')
+                            ->lockForUpdate()
+                            ->orderByDesc('ticket_code')
+                            ->value('ticket_code');
+
+                        $sequence = 1;
+                        if (is_string($latestCode) && str_starts_with($latestCode, $prefix)) {
+                            $sequence = ((int) substr($latestCode, strlen($prefix))) + 1;
+                        }
+
+                        $ticketCode = $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+                        while (Submission::where('ticket_code', $ticketCode)->exists()) {
+                            $sequence++;
+                            $ticketCode = $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+                        }
+
+                        $submission = Submission::create([
+                            'ticket_code' => $ticketCode,
+                            'user_id' => Auth::id(),
+                            'title' => $validated['title'],
+                            'content_type' => $validated['content_type'],
+                            'description' => $validated['description'],
+                            'pic_name' => $validated['pic_name'],
+                            'organization' => $validated['organization'] ?? null,
+                            'whatsapp' => $validated['whatsapp'],
+                            'gdrive_link' => $validated['gdrive_link'],
+                            'surat_peminjaman' => $suratPath,
+                            'video_duration_seconds' => $validated['content_type'] === 'video' ? ($validated['video_duration_seconds'] ?? null) : null,
+                            'start_date' => $validated['start_date'],
+                            'end_date' => $validated['end_date'],
+                            'status' => 'menunggu',
+                        ]);
+
+                        // Hubungkan ke perangkat videotron yang dipilih
+                        $submission->videotrons()->attach($validated['videotrons']);
+
+                        // Catat riwayat status awal
+                        $submission->statusHistories()->create([
+                            'user_id' => Auth::id(),
+                            'from_status' => null,
+                            'to_status' => 'menunggu',
+                            'notes' => 'Pengajuan baru berhasil dikirimkan oleh pengaju.',
+                        ]);
+
+                        return $submission;
+                    });
+
+                    break;
+                } catch (QueryException $e) {
+                    $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+                    $isRetryable = in_array($sqlState, ['23000', '40001'], true)
+                        || str_contains(strtolower($e->getMessage()), 'unique')
+                        || str_contains(strtolower($e->getMessage()), 'deadlock');
+
+                    if (! $isRetryable || $attempt === $maxAttempts) {
+                        throw $e;
+                    }
+                }
             }
-            // Buat kode tiket unik: VTR-YYYYMM-XXXX (memanfaatkan indeks created_at)
-            $monthStart = now()->startOfMonth();
-            $monthEnd = now()->endOfMonth();
-            $count = Submission::whereBetween('created_at', [$monthStart, $monthEnd])
-                ->lockForUpdate()
-                ->count() + 1;
-            $ticketCode = 'VTR-'.now()->format('Ym').'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
-
-            // Double check uniqueness
-            while (Submission::where('ticket_code', $ticketCode)->exists()) {
-                $count++;
-                $ticketCode = 'VTR-'.now()->format('Ym').'-'.str_pad($count, 4, '0', STR_PAD_LEFT);
+        } catch (Throwable $e) {
+            if ($suratPath !== null) {
+                Storage::disk('local')->delete($suratPath);
             }
 
-            $submission = Submission::create([
-                'ticket_code' => $ticketCode,
-                'user_id' => Auth::id(),
-                'title' => $request->title,
-                'content_type' => $request->content_type,
-                'description' => $request->description,
-                'pic_name' => $request->pic_name,
-                'organization' => $request->organization,
-                'whatsapp' => $request->whatsapp,
-                'gdrive_link' => $request->gdrive_link,
-                'surat_peminjaman' => $suratPath,
-                'video_duration_seconds' => $request->content_type === 'video' ? $request->video_duration_seconds : null,
-                'start_date' => $request->start_date,
-                'end_date' => $request->end_date,
-                'status' => 'menunggu',
-            ]);
-
-            // Hubungkan ke perangkat videotron yang dipilih
-            $submission->videotrons()->attach($request->videotrons);
-
-            // Catat riwayat status awal
-            $submission->statusHistories()->create([
-                'user_id' => Auth::id(),
-                'from_status' => null,
-                'to_status' => 'menunggu',
-                'notes' => 'Pengajuan baru berhasil dikirimkan oleh pengaju.',
-            ]);
-
-            return $submission;
-        });
+            throw $e;
+        }
 
         $startDate = $submission->start_date?->locale('id');
         $endDate = $submission->end_date?->locale('id');
@@ -301,11 +334,33 @@ class SubmissionController extends Controller
      */
     public function cancel(Request $request, string $ticket_code): JsonResponse|RedirectResponse
     {
-        $submission = Submission::where('ticket_code', $ticket_code)
-            ->where('user_id', Auth::id())
-            ->first();
+        $result = DB::transaction(function () use ($ticket_code): array {
+            $submission = Submission::where('ticket_code', $ticket_code)
+                ->where('user_id', Auth::id())
+                ->lockForUpdate()
+                ->first();
 
-        if (! $submission) {
+            if (! $submission) {
+                return ['state' => 'not_found', 'submission' => null];
+            }
+
+            if ($submission->status !== 'menunggu') {
+                return ['state' => 'invalid_status', 'submission' => $submission];
+            }
+
+            $submission->update(['status' => 'dibatalkan']);
+
+            $submission->statusHistories()->create([
+                'user_id' => Auth::id(),
+                'from_status' => 'menunggu',
+                'to_status' => 'dibatalkan',
+                'notes' => 'Dibatalkan oleh pengaju.',
+            ]);
+
+            return ['state' => 'cancelled', 'submission' => $submission];
+        });
+
+        if ($result['state'] === 'not_found') {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
@@ -316,7 +371,7 @@ class SubmissionController extends Controller
             abort(404);
         }
 
-        if ($submission->status !== 'menunggu') {
+        if ($result['state'] === 'invalid_status') {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
@@ -327,14 +382,8 @@ class SubmissionController extends Controller
             return back()->with('error', 'Hanya pengajuan dengan status Menunggu yang dapat dibatalkan.');
         }
 
-        $submission->update(['status' => 'dibatalkan']);
-
-        $submission->statusHistories()->create([
-            'user_id' => Auth::id(),
-            'from_status' => 'menunggu',
-            'to_status' => 'dibatalkan',
-            'notes' => 'Dibatalkan oleh pengaju.',
-        ]);
+        /** @var Submission $submission */
+        $submission = $result['submission'];
 
         // Notifikasi ke seluruh Admin aktif
         $admins = User::activeAdmins()->get();
@@ -382,40 +431,83 @@ class SubmissionController extends Controller
             return back()->with('error', 'Pengajuan ini tidak sedang dalam status revisi.');
         }
 
-        $latestRevision = $submission->latestRevision;
-
+        $validated = $request->validated();
+        $expectedRevType = $submission->effective_revision_type;
         $newSuratPath = null;
-        if ($request->hasFile('surat_peminjaman')) {
+
+        if (in_array($expectedRevType, ['surat', 'keduanya'], true) && $request->hasFile('surat_peminjaman')) {
             $newSuratPath = $request->file('surat_peminjaman')->store('surat_peminjaman', 'local');
         }
 
-        if ($latestRevision) {
-            $latestRevision->update([
-                'user_reply' => $request->user_reply,
-                'updated_gdrive_link' => $request->filled('gdrive_link') ? $request->gdrive_link : null,
-                'updated_surat_peminjaman' => $newSuratPath,
-                'resolved_at' => now(),
-            ]);
+        try {
+            $updated = DB::transaction(function () use ($submission, $validated, $newSuratPath): ?Submission {
+                $locked = Submission::whereKey($submission->id)
+                    ->where('user_id', Auth::id())
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $locked || ! Gate::allows('submitRevision', $locked)) {
+                    return null;
+                }
+
+                $revType = $locked->effective_revision_type;
+                $allowMateri = in_array($revType, ['materi', 'keduanya'], true);
+                $allowSurat = in_array($revType, ['surat', 'keduanya'], true);
+
+                $validatedGdrive = ($allowMateri && ! empty($validated['gdrive_link']))
+                    ? (string) $validated['gdrive_link']
+                    : null;
+                $validatedSuratPath = $allowSurat ? $newSuratPath : null;
+                $userReply = (string) ($validated['user_reply'] ?? '');
+
+                $latestRevision = $locked->latestRevision;
+                if ($latestRevision) {
+                    $latestRevision->update([
+                        'user_reply' => $userReply,
+                        'updated_gdrive_link' => $validatedGdrive,
+                        'updated_surat_peminjaman' => $validatedSuratPath,
+                        'resolved_at' => now(),
+                    ]);
+                }
+
+                $updateData = [
+                    'status' => 'menunggu',
+                ];
+                if ($validatedGdrive !== null) {
+                    $updateData['gdrive_link'] = $validatedGdrive;
+                }
+                if ($validatedSuratPath !== null) {
+                    $updateData['surat_peminjaman'] = $validatedSuratPath;
+                }
+
+                $locked->update($updateData);
+
+                $locked->statusHistories()->create([
+                    'user_id' => Auth::id(),
+                    'from_status' => 'revisi',
+                    'to_status' => 'menunggu',
+                    'notes' => 'Pengaju telah mengirimkan revisi: '.$userReply,
+                ]);
+
+                return $locked;
+            });
+        } catch (Throwable $e) {
+            if ($newSuratPath !== null) {
+                Storage::disk('local')->delete($newSuratPath);
+            }
+
+            throw $e;
         }
 
-        $updateData = [
-            'status' => 'menunggu',
-        ];
-        if ($request->filled('gdrive_link')) {
-            $updateData['gdrive_link'] = $request->gdrive_link;
-        }
-        if ($newSuratPath) {
-            $updateData['surat_peminjaman'] = $newSuratPath;
+        if (! $updated) {
+            if ($newSuratPath !== null) {
+                Storage::disk('local')->delete($newSuratPath);
+            }
+
+            return back()->with('error', 'Pengajuan ini tidak sedang dalam status revisi.');
         }
 
-        $submission->update($updateData);
-
-        $submission->statusHistories()->create([
-            'user_id' => Auth::id(),
-            'from_status' => 'revisi',
-            'to_status' => 'menunggu',
-            'notes' => 'Pengaju telah mengirimkan revisi: '.$request->user_reply,
-        ]);
+        $submission = $updated;
 
         // Notifikasi ke seluruh Admin aktif
         $admins = User::activeAdmins()->get();
@@ -453,114 +545,157 @@ class SubmissionController extends Controller
             return back()->with('error', 'Perubahan konten atau jadwal hanya dapat diajukan pada pengajuan yang masih aktif.');
         }
 
-        $previousStatus = $submission->status;
-        $previousDisplayStatus = $submission->display_status;
-        $previousStatusLabel = Submission::getStatusLabel($previousDisplayStatus, 'admin');
-
-        $existingStart = $submission->start_date?->toDateString();
-        $existingEnd = $submission->end_date?->toDateString();
-        $existingGdrive = (string) $submission->gdrive_link;
-
-        $newStart = $request->filled('start_date') ? Carbon::parse((string) $request->input('start_date'))->toDateString() : $existingStart;
-        $newEnd = $request->filled('end_date') ? Carbon::parse((string) $request->input('end_date'))->toDateString() : $existingEnd;
-        $newGdrive = $request->filled('gdrive_link') ? trim((string) $request->input('gdrive_link')) : $existingGdrive;
-
-        $startChanged = $newStart !== $existingStart;
-        $endChanged = $newEnd !== $existingEnd;
-        $gdriveChanged = $newGdrive !== '' && $newGdrive !== $existingGdrive;
-        $contentUpdatedInSameDrive = $request->boolean('content_updated_in_same_drive');
-        $suratChanged = $request->hasFile('surat_peminjaman');
-        $reason = trim((string) $request->input('change_reason'));
-
-        $changeDetails = [];
-        $changeTags = [];
-
-        if ($gdriveChanged) {
-            $changeTags[] = 'Materi (Google Drive)';
-            $changeDetails[] = 'Tautan Google Drive materi diperbarui oleh pemohon.';
-        } elseif ($contentUpdatedInSameDrive) {
-            $changeTags[] = 'Isi Materi (Folder Sama)';
-            $changeDetails[] = 'Isi file materi di dalam tautan/folder Google Drive yang sama telah diperbarui oleh pemohon.';
+        $cooldownRemaining = $submission->applicantChangeCooldownRemainingMinutes();
+        if ($cooldownRemaining > 0) {
+            return back()->with('error', "Anda baru saja mengirim perubahan untuk tiket ini. Mohon tunggu {$cooldownRemaining} menit sebelum mengirim perubahan berikutnya.");
         }
 
-        if ($startChanged || $endChanged) {
-            $changeTags[] = 'Jadwal Tayang';
-            $oldRange = ($submission->start_date ? $submission->start_date->locale('id')->translatedFormat('d M Y') : '-')
-                .' – '
-                .($submission->end_date ? $submission->end_date->locale('id')->translatedFormat('d M Y') : '-');
-            $newRange = ($newStart ? Carbon::parse($newStart)->locale('id')->translatedFormat('d M Y') : '-')
-                .' – '
-                .($newEnd ? Carbon::parse($newEnd)->locale('id')->translatedFormat('d M Y') : '-');
-            $changeDetails[] = "Jadwal tayang diubah: {$oldRange} → {$newRange}.";
+        $validated = $request->validated();
+        $newSuratPath = null;
+        if ($request->hasFile('surat_peminjaman')) {
+            $newSuratPath = $request->file('surat_peminjaman')->store('surat_peminjaman', 'local');
         }
 
-        if ($suratChanged) {
-            $changeTags[] = 'Surat Permohonan (PDF)';
-            $changeDetails[] = 'Berkas Surat Permohonan (PDF) baru dilampirkan.';
+        try {
+            $result = DB::transaction(function () use ($submission, $validated, $request, $newSuratPath): array {
+                $locked = Submission::whereKey($submission->id)
+                    ->where('user_id', Auth::id())
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $locked || ! Gate::allows('requestChange', $locked)) {
+                    return ['state' => 'forbidden'];
+                }
+
+                $lockedCooldown = $locked->applicantChangeCooldownRemainingMinutes();
+                if ($lockedCooldown > 0) {
+                    return ['state' => 'cooldown', 'minutes' => $lockedCooldown];
+                }
+
+                $previousStatus = $locked->status;
+                $previousDisplayStatus = $locked->display_status;
+                $previousStatusLabel = Submission::getStatusLabel($previousDisplayStatus, 'admin');
+
+                $existingStart = $locked->start_date?->toDateString();
+                $existingEnd = $locked->end_date?->toDateString();
+                $existingGdrive = (string) $locked->gdrive_link;
+
+                $newStart = ! empty($validated['start_date']) ? Carbon::parse((string) $validated['start_date'])->toDateString() : $existingStart;
+                $newEnd = ! empty($validated['end_date']) ? Carbon::parse((string) $validated['end_date'])->toDateString() : $existingEnd;
+                $newGdrive = ! empty($validated['gdrive_link']) ? trim((string) $validated['gdrive_link']) : $existingGdrive;
+
+                $startChanged = $newStart !== $existingStart;
+                $endChanged = $newEnd !== $existingEnd;
+                $gdriveChanged = $newGdrive !== '' && $newGdrive !== $existingGdrive;
+                $contentUpdatedInSameDrive = $request->boolean('content_updated_in_same_drive');
+                $suratChanged = $newSuratPath !== null;
+                $reason = trim((string) ($validated['change_reason'] ?? ''));
+
+                $changeDetails = [];
+                $changeTags = [];
+
+                if ($gdriveChanged) {
+                    $changeTags[] = 'Materi (Google Drive)';
+                    $changeDetails[] = 'Tautan Google Drive materi diperbarui oleh pemohon.';
+                } elseif ($contentUpdatedInSameDrive) {
+                    $changeTags[] = 'Isi Materi (Folder Sama)';
+                    $changeDetails[] = 'Isi file materi di dalam tautan/folder Google Drive yang sama telah diperbarui oleh pemohon.';
+                }
+
+                if ($startChanged || $endChanged) {
+                    $changeTags[] = 'Jadwal Tayang';
+                    $oldRange = ($locked->start_date ? $locked->start_date->locale('id')->translatedFormat('d M Y') : '-')
+                        .' – '
+                        .($locked->end_date ? $locked->end_date->locale('id')->translatedFormat('d M Y') : '-');
+                    $newRange = ($newStart ? Carbon::parse($newStart)->locale('id')->translatedFormat('d M Y') : '-')
+                        .' – '
+                        .($newEnd ? Carbon::parse($newEnd)->locale('id')->translatedFormat('d M Y') : '-');
+                    $changeDetails[] = "Jadwal tayang diubah: {$oldRange} → {$newRange}.";
+                }
+
+                if ($suratChanged) {
+                    $changeTags[] = 'Surat Permohonan (PDF)';
+                    $changeDetails[] = 'Berkas Surat Permohonan (PDF) baru dilampirkan.';
+                }
+
+                $summaryText = implode(' ', $changeDetails).' Alasan: '.$reason;
+
+                $updateData = [
+                    'status' => 'menunggu',
+                    'last_applicant_change_at' => now(),
+                    'last_applicant_change_summary' => $summaryText,
+                ];
+
+                if ($gdriveChanged) {
+                    $updateData['gdrive_link'] = $newGdrive;
+                }
+
+                if ($startChanged) {
+                    $updateData['start_date'] = $newStart;
+                }
+
+                if ($endChanged) {
+                    $updateData['end_date'] = $newEnd;
+                }
+
+                if ($suratChanged) {
+                    $updateData['surat_peminjaman'] = $newSuratPath;
+                }
+
+                // Reset penanda unduh materi jika status sebelumnya sudah disetujui atau materi berubah
+                if ($previousStatus === 'disetujui' || $gdriveChanged || $contentUpdatedInSameDrive) {
+                    $updateData['material_downloaded_at'] = null;
+                    $updateData['material_downloaded_by'] = null;
+                }
+
+                $locked->update($updateData);
+
+                $locked->statusHistories()->create([
+                    'user_id' => Auth::id(),
+                    'from_status' => $previousStatus,
+                    'to_status' => 'menunggu',
+                    'notes' => 'Perubahan oleh pemohon: '.$summaryText,
+                ]);
+
+                return [
+                    'state' => 'updated',
+                    'submission' => $locked,
+                    'changeTags' => $changeTags,
+                    'changeDetails' => $changeDetails,
+                    'reason' => $reason,
+                    'previousStatusLabel' => $previousStatusLabel,
+                ];
+            });
+        } catch (Throwable $e) {
+            if ($newSuratPath !== null) {
+                Storage::disk('local')->delete($newSuratPath);
+            }
+
+            throw $e;
         }
 
-        $summaryText = implode(' ', $changeDetails).' Alasan: '.$reason;
-
-        DB::transaction(function () use (
-            $submission,
-            $request,
-            $previousStatus,
-            $gdriveChanged,
-            $contentUpdatedInSameDrive,
-            $startChanged,
-            $endChanged,
-            $suratChanged,
-            $newGdrive,
-            $newStart,
-            $newEnd,
-            $summaryText
-        ): void {
-            $updateData = [
-                'status' => 'menunggu',
-                'last_applicant_change_at' => now(),
-                'last_applicant_change_summary' => $summaryText,
-            ];
-
-            if ($gdriveChanged) {
-                $updateData['gdrive_link'] = $newGdrive;
+        if ($result['state'] !== 'updated') {
+            if ($newSuratPath !== null) {
+                Storage::disk('local')->delete($newSuratPath);
             }
 
-            if ($startChanged) {
-                $updateData['start_date'] = $newStart;
+            if ($result['state'] === 'cooldown') {
+                return back()->with('error', "Anda baru saja mengirim perubahan untuk tiket ini. Mohon tunggu {$result['minutes']} menit sebelum mengirim perubahan berikutnya.");
             }
 
-            if ($endChanged) {
-                $updateData['end_date'] = $newEnd;
-            }
+            return back()->with('error', 'Perubahan konten atau jadwal hanya dapat diajukan pada pengajuan yang masih aktif.');
+        }
 
-            if ($suratChanged) {
-                $updateData['surat_peminjaman'] = $request->file('surat_peminjaman')->store('surat_peminjaman', 'local');
-            }
-
-            // Reset penanda unduh materi jika status sebelumnya sudah disetujui atau materi berubah
-            if ($previousStatus === 'disetujui' || $gdriveChanged || $contentUpdatedInSameDrive) {
-                $updateData['material_downloaded_at'] = null;
-                $updateData['material_downloaded_by'] = null;
-            }
-
-            $submission->update($updateData);
-
-            $submission->statusHistories()->create([
-                'user_id' => Auth::id(),
-                'from_status' => $previousStatus,
-                'to_status' => 'menunggu',
-                'notes' => 'Perubahan oleh pemohon: '.$summaryText,
-            ]);
-        });
-
+        /** @var Submission $submission */
+        $submission = $result['submission'];
         $submission->refresh()->loadMissing(['videotrons', 'user']);
 
         $this->notifyAdminsOfApplicantChange(
             $submission,
-            $changeTags,
-            $changeDetails,
-            $reason,
-            $previousStatusLabel
+            $result['changeTags'],
+            $result['changeDetails'],
+            $result['reason'],
+            $result['previousStatusLabel']
         );
 
         return redirect()
@@ -634,7 +769,7 @@ class SubmissionController extends Controller
 
         foreach ($recipientEmails as $email) {
             try {
-                MailNotificationFacade::route('mail', $email)->notifyNow($mailNotification);
+                MailNotificationFacade::route('mail', $email)->notify($mailNotification);
             } catch (Throwable $e) {
                 Log::warning('Pengiriman email notifikasi perubahan pemohon ke admin gagal; notifikasi portal tetap tersimpan.', [
                     'submission_id' => $submission->id,

@@ -108,18 +108,20 @@
                                 </span>
                             @else
                                 @if ($item['gdrive_link'])
-                                    <button
-                                        type="button"
-                                        onclick="event.stopPropagation(); window.open('{{ $item['gdrive_link'] }}', '_blank');"
+                                    <a
+                                        href="{{ $item['gdrive_link'] }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onclick="event.stopPropagation();"
                                         onauxclick="event.stopPropagation();"
-                                        style="display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.625rem; font-weight: 700; color: #D97706; background: #FEF3C7; border: 1px solid #FDE68A; padding: 0.1rem 0.4rem; border-radius: 0.25rem; cursor: pointer; transition: background-color 150ms ease;"
+                                        style="display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.625rem; font-weight: 700; color: #D97706; background: #FEF3C7; border: 1px solid #FDE68A; padding: 0.1rem 0.4rem; border-radius: 0.25rem; cursor: pointer; text-decoration: none; transition: background-color 150ms ease;"
                                         title="Materi belum diunduh! Klik untuk buka link Google Drive pengaju"
                                     >
                                         <svg style="width: 0.65rem; height: 0.65rem; color: #D97706;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                                         </svg>
                                         Unduh Materi
-                                    </button>
+                                    </a>
                                 @else
                                     <span
                                         style="display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.625rem; font-weight: 700; color: #D97706; background: #FEF3C7; border: 1px solid #FDE68A; padding: 0.1rem 0.4rem; border-radius: 0.25rem;"

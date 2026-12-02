@@ -86,33 +86,44 @@ class SubmissionDecisionService
      *
      * @throws DomainException
      */
-    public function approve(Submission $submission, ?string $notes = null, ?int $adminId = null): void
-    {
-        if (! in_array($submission->status, ['menunggu', 'revisi', 'ditolak'], true)) {
-            throw new DomainException("Pengajuan berstatus '{$submission->status}' tidak dapat disetujui.");
-        }
-
-        // Pastikan pengajuan memiliki perangkat videotron yang dipilih
-        if (! $submission->relationLoaded('videotrons')) {
-            $submission->load('videotrons');
-        }
-        if ($submission->videotrons->isEmpty()) {
-            throw new DomainException('Persetujuan gagal: Belum ada perangkat videotron yang dipilih untuk pengajuan ini.');
-        }
-
-        $check = $this->checkAvailabilityAndConflicts($submission);
-        if (! $check['can_approve']) {
-            throw new DomainException($check['error_message'] ?? 'Persetujuan gagal: Perangkat videotron sasaran sedang tidak aktif atau mengalami gangguan.');
-        }
-
+    public function approve(
+        Submission $submission,
+        ?string $notes = null,
+        ?int $adminId = null,
+        ?string $expectedUpdatedAt = null
+    ): void {
         $adminId = $adminId ?? Auth::id();
-        $approvalNotes = ! empty(trim((string) $notes)) ? trim((string) $notes) : 'Pengajuan telah diperiksa dan disetujui untuk penayangan sesuai jadwal.';
+        $approvalNotes = ! empty(trim((string) $notes))
+            ? trim((string) $notes)
+            : 'Pengajuan telah diperiksa dan disetujui untuk penayangan sesuai jadwal.';
 
-        DB::transaction(function () use ($submission, $approvalNotes, $adminId) {
-            $oldStatus = $submission->status;
+        DB::transaction(function () use ($submission, $approvalNotes, $adminId, $expectedUpdatedAt): void {
+            $locked = Submission::query()
+                ->with('videotrons')
+                ->lockForUpdate()
+                ->findOrFail($submission->id);
+
+            if ($expectedUpdatedAt !== null && $locked->updated_at?->toIso8601String() !== $expectedUpdatedAt) {
+                throw new DomainException('Data pengajuan baru saja diperbarui oleh pengaju atau admin lain. Silakan muat ulang detail pengajuan sebelum menyetujui.');
+            }
+
+            if (! in_array($locked->status, ['menunggu', 'revisi', 'ditolak'], true)) {
+                throw new DomainException("Pengajuan berstatus '{$locked->status}' tidak dapat disetujui.");
+            }
+
+            if ($locked->videotrons->isEmpty()) {
+                throw new DomainException('Persetujuan gagal: Belum ada perangkat videotron yang dipilih untuk pengajuan ini.');
+            }
+
+            $check = $this->checkAvailabilityAndConflicts($locked);
+            if (! $check['can_approve']) {
+                throw new DomainException($check['error_message'] ?? 'Persetujuan gagal: Perangkat videotron sasaran sedang tidak aktif atau mengalami gangguan.');
+            }
+
+            $oldStatus = $locked->status;
 
             // Catat ke riwayat status
-            $submission->statusHistories()->create([
+            $locked->statusHistories()->create([
                 'user_id' => $adminId,
                 'from_status' => $oldStatus,
                 'to_status' => 'disetujui',
@@ -120,11 +131,13 @@ class SubmissionDecisionService
             ]);
 
             // Update status dan catatan admin
-            $submission->update([
+            $locked->update([
                 'status' => 'disetujui',
                 'admin_notes' => $approvalNotes,
             ]);
         });
+
+        $submission->refresh();
     }
 
     /**
@@ -132,13 +145,13 @@ class SubmissionDecisionService
      *
      * @throws DomainException
      */
-    public function requestRevision(Submission $submission, string $feedback, ?int $adminId = null, ?string $revisionType = null): void
-    {
-        // Validasi status awal (mendukung koreksi keputusan dari disetujui/ditolak)
-        if (! in_array($submission->status, ['menunggu', 'disetujui', 'ditolak'], true)) {
-            throw new DomainException("Pengajuan dengan status '{$submission->status}' tidak dapat diminta revisi.");
-        }
-
+    public function requestRevision(
+        Submission $submission,
+        string $feedback,
+        ?int $adminId = null,
+        ?string $revisionType = null,
+        ?string $expectedUpdatedAt = null
+    ): void {
         $feedback = trim($feedback);
         if (mb_strlen($feedback) < 5) {
             throw new DomainException('Catatan revisi wajib diisi dengan jelas (minimal 5 karakter) agar pengaju memahami bagian yang harus diperbaiki.');
@@ -165,20 +178,31 @@ class SubmissionDecisionService
             }
         }
 
-        DB::transaction(function () use ($submission, $feedback, $adminId, $revisionType) {
-            $oldStatus = $submission->status;
+        DB::transaction(function () use ($submission, $feedback, $adminId, $revisionType, $expectedUpdatedAt): void {
+            $locked = Submission::query()->lockForUpdate()->findOrFail($submission->id);
+
+            if ($expectedUpdatedAt !== null && $locked->updated_at?->toIso8601String() !== $expectedUpdatedAt) {
+                throw new DomainException('Data pengajuan baru saja diperbarui oleh pengaju atau admin lain. Silakan muat ulang detail pengajuan terlebih dahulu.');
+            }
+
+            // Validasi status awal (mendukung koreksi keputusan dari disetujui/ditolak)
+            if (! in_array($locked->status, ['menunggu', 'disetujui', 'ditolak'], true)) {
+                throw new DomainException("Pengajuan dengan status '{$locked->status}' tidak dapat diminta revisi.");
+            }
+
+            $oldStatus = $locked->status;
 
             // Catat di tabel submission_revisions
-            $submission->revisions()->create([
+            $locked->revisions()->create([
                 'revision_type' => $revisionType,
                 'admin_feedback' => $feedback,
-                'previous_gdrive_link' => $submission->gdrive_link,
-                'previous_surat_peminjaman' => $submission->surat_peminjaman,
+                'previous_gdrive_link' => $locked->gdrive_link,
+                'previous_surat_peminjaman' => $locked->surat_peminjaman,
                 'requested_at' => now(),
             ]);
 
             // Catat di tabel status_histories
-            $submission->statusHistories()->create([
+            $locked->statusHistories()->create([
                 'user_id' => $adminId,
                 'from_status' => $oldStatus,
                 'to_status' => 'revisi',
@@ -186,13 +210,15 @@ class SubmissionDecisionService
             ]);
 
             // Update status pengajuan & reset penanda unduh materi jika sebelumnya disetujui
-            $submission->update([
+            $locked->update([
                 'status' => 'revisi',
                 'admin_notes' => $feedback,
                 'material_downloaded_at' => null,
                 'material_downloaded_by' => null,
             ]);
         });
+
+        $submission->refresh();
     }
 
     /**
@@ -200,13 +226,12 @@ class SubmissionDecisionService
      *
      * @throws DomainException
      */
-    public function reject(Submission $submission, string $reason, ?int $adminId = null): void
-    {
-        // Validasi status awal (mendukung koreksi keputusan dari disetujui/revisi)
-        if (! in_array($submission->status, ['menunggu', 'disetujui', 'revisi'], true)) {
-            throw new DomainException("Pengajuan berstatus '{$submission->status}' tidak dapat ditolak.");
-        }
-
+    public function reject(
+        Submission $submission,
+        string $reason,
+        ?int $adminId = null,
+        ?string $expectedUpdatedAt = null
+    ): void {
         $reason = trim($reason);
         if (mb_strlen($reason) < 5) {
             throw new DomainException('Alasan penolakan wajib diisi dengan jelas (minimal 5 karakter) untuk transparansi keputusan.');
@@ -214,11 +239,22 @@ class SubmissionDecisionService
 
         $adminId = $adminId ?? Auth::id();
 
-        DB::transaction(function () use ($submission, $reason, $adminId) {
-            $oldStatus = $submission->status;
+        DB::transaction(function () use ($submission, $reason, $adminId, $expectedUpdatedAt): void {
+            $locked = Submission::query()->lockForUpdate()->findOrFail($submission->id);
+
+            if ($expectedUpdatedAt !== null && $locked->updated_at?->toIso8601String() !== $expectedUpdatedAt) {
+                throw new DomainException('Data pengajuan baru saja diperbarui oleh pengaju atau admin lain. Silakan muat ulang detail pengajuan terlebih dahulu.');
+            }
+
+            // Validasi status awal (mendukung koreksi keputusan dari disetujui/revisi)
+            if (! in_array($locked->status, ['menunggu', 'disetujui', 'revisi'], true)) {
+                throw new DomainException("Pengajuan berstatus '{$locked->status}' tidak dapat ditolak.");
+            }
+
+            $oldStatus = $locked->status;
 
             // Catat di riwayat status beserta identitas admin penolak dan waktu
-            $submission->statusHistories()->create([
+            $locked->statusHistories()->create([
                 'user_id' => $adminId,
                 'from_status' => $oldStatus,
                 'to_status' => 'ditolak',
@@ -226,13 +262,15 @@ class SubmissionDecisionService
             ]);
 
             // Update status pengajuan & reset penanda unduh materi jika sebelumnya disetujui
-            $submission->update([
+            $locked->update([
                 'status' => 'ditolak',
                 'admin_notes' => $reason,
                 'material_downloaded_at' => null,
                 'material_downloaded_by' => null,
             ]);
         });
+
+        $submission->refresh();
     }
 
     /**

@@ -69,7 +69,8 @@ class UpdateSubmissionByApplicantRequest extends FormRequest
             'gdrive_link' => [
                 'nullable',
                 'url',
-                'regex:/^https?:\/\/(drive|docs)\.google\.com\/[^\s]+$/i',
+                'max:500',
+                'regex:'.Submission::GDRIVE_URL_REGEX,
             ],
             'content_updated_in_same_drive' => 'nullable|boolean',
             'start_date' => 'nullable|date',
@@ -94,12 +95,18 @@ class UpdateSubmissionByApplicantRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
                 $submission = $this->targetSubmission();
                 if (! $submission || ! $submission->canApplicantRequestChange()) {
                     return;
                 }
 
                 $today = now()->timezone('Asia/Jakarta')->startOfDay();
+                $minDaysBefore = StoreSubmissionRequest::resolveMinDaysBefore();
+                $minStartDate = $today->copy()->addDays($minDaysBefore);
                 $existingStart = $submission->start_date?->toDateString();
                 $existingEnd = $submission->end_date?->toDateString();
 
@@ -124,8 +131,13 @@ class UpdateSubmissionByApplicantRequest extends FormRequest
 
                 if ($startChanged && $newStart !== null) {
                     $parsedNewStart = Carbon::parse($newStart, 'Asia/Jakarta')->startOfDay();
-                    if ($parsedNewStart->lt($today)) {
-                        $validator->errors()->add('start_date', 'Tanggal mulai baru tidak boleh berada di masa lalu.');
+                    if ($parsedNewStart->lt($minStartDate)) {
+                        $validator->errors()->add(
+                            'start_date',
+                            $minDaysBefore > 0
+                                ? "Tanggal mulai baru minimal H-{$minDaysBefore} ({$minDaysBefore} hari dari hari ini) sesuai ketentuan layanan."
+                                : 'Tanggal mulai baru tidak boleh berada di masa lalu.'
+                        );
                     }
                 }
 

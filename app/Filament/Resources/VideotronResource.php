@@ -429,6 +429,8 @@ class VideotronResource extends Resource
                             ->visible(fn (Forms\Get $get): bool => in_array($get('condition'), ['gangguan', 'dalam_perbaikan', 'nonaktif'])),
                     ])
                     ->action(function (Videotron $record, array $data): void {
+                        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+
                         $selected = $data['condition'];
                         $oldCondition = $record->condition;
                         $oldIsActive = (bool) $record->is_active;

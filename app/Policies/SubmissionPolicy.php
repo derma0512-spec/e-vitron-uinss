@@ -12,7 +12,8 @@ class SubmissionPolicy
      */
     public function view(User $user, Submission $submission): bool
     {
-        return $user->isActiveAdmin() || (int) $submission->user_id === (int) $user->id;
+        return $user->isActiveAdmin()
+            || ($user->isApproved() && (int) $submission->user_id === (int) $user->id);
     }
 
     /**
@@ -20,7 +21,8 @@ class SubmissionPolicy
      */
     public function downloadSurat(User $user, Submission $submission): bool
     {
-        return $user->isActiveAdmin() || (int) $submission->user_id === (int) $user->id;
+        return $user->isActiveAdmin()
+            || ($user->isApproved() && (int) $submission->user_id === (int) $user->id);
     }
 
     /**
@@ -28,7 +30,9 @@ class SubmissionPolicy
      */
     public function cancel(User $user, Submission $submission): bool
     {
-        return (int) $submission->user_id === (int) $user->id && $submission->status === 'menunggu';
+        return $user->isApproved()
+            && (int) $submission->user_id === (int) $user->id
+            && $submission->status === 'menunggu';
     }
 
     /**
@@ -36,7 +40,9 @@ class SubmissionPolicy
      */
     public function submitRevision(User $user, Submission $submission): bool
     {
-        return (int) $submission->user_id === (int) $user->id && $submission->status === 'revisi';
+        return $user->isApproved()
+            && (int) $submission->user_id === (int) $user->id
+            && $submission->status === 'revisi';
     }
 
     /**
@@ -44,6 +50,8 @@ class SubmissionPolicy
      */
     public function requestChange(User $user, Submission $submission): bool
     {
-        return (int) $submission->user_id === (int) $user->id && $submission->canApplicantRequestChange();
+        return $user->isApproved()
+            && (int) $submission->user_id === (int) $user->id
+            && $submission->canApplicantRequestChange();
     }
 }

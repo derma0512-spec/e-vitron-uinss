@@ -49,6 +49,9 @@ class SubmitRevisionRequest extends FormRequest
 
         $this->merge([
             'user_reply' => StoreSubmissionRequest::sanitizePlainText($this->input('user_reply')),
+            'gdrive_link' => is_string($this->input('gdrive_link'))
+                ? trim($this->input('gdrive_link'))
+                : $this->input('gdrive_link'),
         ]);
     }
 
@@ -74,8 +77,11 @@ class SubmitRevisionRequest extends FormRequest
             $rules['gdrive_link'] = [
                 'required',
                 'url',
-                'regex:/^https?:\/\/(drive|docs)\.google\.com\/[^\s]+$/i',
+                'max:500',
+                'regex:'.Submission::GDRIVE_URL_REGEX,
             ];
+        } else {
+            $rules['gdrive_link'] = ['prohibited'];
         }
 
         if (in_array($revType, ['surat', 'keduanya'], true)) {
@@ -87,6 +93,8 @@ class SubmitRevisionRequest extends FormRequest
                 'max:2048',
                 new SafePdfContent,
             ];
+        } else {
+            $rules['surat_peminjaman'] = ['prohibited'];
         }
 
         return $rules;
@@ -102,9 +110,11 @@ class SubmitRevisionRequest extends FormRequest
         return [
             'user_reply.required' => 'Penjelasan perbaikan wajib diisi.',
             'gdrive_link.required' => 'Link Google Drive bahan tayang revisi wajib diisi.',
+            'gdrive_link.prohibited' => 'Perubahan link Google Drive tidak diizinkan untuk jenis revisi surat saja.',
             'gdrive_link.url' => 'Format link Google Drive harus berupa URL yang valid.',
             'gdrive_link.regex' => 'Hanya menerima tautan berkas/folder resmi dari Google Drive (misal: https://drive.google.com/...).',
             'surat_peminjaman.required' => 'Berkas surat permohonan resmi baru (PDF) wajib diunggah.',
+            'surat_peminjaman.prohibited' => 'Unggahan berkas surat tidak diizinkan untuk jenis revisi materi saja.',
             'surat_peminjaman.mimes' => 'Berkas surat permohonan harus berformat PDF.',
             'surat_peminjaman.extensions' => 'Berkas surat permohonan harus berformat PDF.',
             'surat_peminjaman.max' => 'Ukuran berkas surat permohonan maksimal 2 MB.',

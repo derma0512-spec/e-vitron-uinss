@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Submission;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -12,7 +13,7 @@ class HomeController extends Controller
     /**
      * Menampilkan halaman beranda portal pengaju beserta 3 pengajuan terbaru.
      */
-    public function index(): View|RedirectResponse
+    public function index(Request $request): View|RedirectResponse
     {
         $user = Auth::user();
         if ($user?->isActiveAdmin()) {
@@ -21,6 +22,8 @@ class HomeController extends Controller
 
         if ($user?->isAdmin()) {
             Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
             return redirect()->route('login')
                 ->with('error', 'Akun admin Anda sedang dinonaktifkan. Silakan hubungi Admin Utama (PUSTIKOM).');

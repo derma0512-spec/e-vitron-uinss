@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Submission;
 use App\Rules\SafePdfContent;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -32,7 +33,22 @@ class StoreSubmissionRequest extends FormRequest
             'organization' => $this->filled('organization')
                 ? $this->sanitizePlainText($this->input('organization'))
                 : null,
+            'gdrive_link' => is_string($this->input('gdrive_link'))
+                ? trim($this->input('gdrive_link'))
+                : $this->input('gdrive_link'),
         ]);
+    }
+
+    /**
+     * Mengambil batas minimal hari pengajuan (H-X) yang aktif dari Pengaturan Sistem.
+     */
+    public static function resolveMinDaysBefore(): int
+    {
+        if (! (bool) setting('min_days_before_enabled', false)) {
+            return 0;
+        }
+
+        return max(0, min(30, (int) setting('min_days_before', 0)));
     }
 
     /**
@@ -76,11 +92,13 @@ class StoreSubmissionRequest extends FormRequest
         }
 
         $maxVideoDuration = self::resolveMaxVideoDuration();
+        $minDaysBefore = self::resolveMinDaysBefore();
+        $minStartDate = now()->timezone('Asia/Jakarta')->startOfDay()->addDays($minDaysBefore)->toDateString();
 
         return [
             'videotrons' => 'required|array|min:1',
             'videotrons.*' => 'exists:videotrons,id',
-            'start_date' => 'required|date|after_or_equal:today',
+            'start_date' => "required|date|after_or_equal:{$minStartDate}",
             'end_date' => 'required|date|after_or_equal:start_date',
             'title' => 'required|string|max:255',
             'content_type' => 'required|in:poster,video',
@@ -91,7 +109,8 @@ class StoreSubmissionRequest extends FormRequest
             'gdrive_link' => [
                 'required',
                 'url',
-                'regex:/^https?:\/\/(drive|docs)\.google\.com\/[^\s]+$/i',
+                'max:500',
+                'regex:'.Submission::GDRIVE_URL_REGEX,
             ],
             'video_duration_seconds' => "nullable|required_if:content_type,video|integer|min:5|max:{$maxVideoDuration}",
             'surat_peminjaman' => [
@@ -113,11 +132,15 @@ class StoreSubmissionRequest extends FormRequest
     public function messages(): array
     {
         $maxVideoLabel = self::formatVideoDurationLabel(self::resolveMaxVideoDuration());
+        $minDaysBefore = self::resolveMinDaysBefore();
+        $startDateMessage = $minDaysBefore > 0
+            ? "Tanggal mulai tayang minimal H-{$minDaysBefore} ({$minDaysBefore} hari dari hari ini) sesuai ketentuan layanan."
+            : 'Tanggal mulai tidak boleh berada di masa lalu.';
 
         return [
             'videotrons.required' => 'Silakan pilih minimal 1 perangkat videotron yang tersedia.',
             'videotrons.min' => 'Silakan pilih minimal 1 perangkat videotron.',
-            'start_date.after_or_equal' => 'Tanggal mulai tidak boleh berada di masa lalu.',
+            'start_date.after_or_equal' => $startDateMessage,
             'end_date.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
             'title.required' => 'Judul konten kegiatan wajib diisi.',
             'description.required' => 'Deskripsi konten wajib diisi.',

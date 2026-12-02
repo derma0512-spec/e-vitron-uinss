@@ -96,6 +96,7 @@ class BrevoApiTransport extends AbstractTransport
         }
 
         $response = Http::timeout(max(1, $this->timeout))
+            ->withoutRedirecting()
             ->acceptJson()
             ->asJson()
             ->withHeaders([

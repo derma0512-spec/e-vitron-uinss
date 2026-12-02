@@ -9,6 +9,7 @@ use DomainException;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 class ListSubmissions extends Page
@@ -47,6 +48,10 @@ class ListSubmissions extends Page
 
     // Selected Submission for Master-Detail Panel
     public ?int $selectedSubmissionId = null;
+
+    /** Snapshot updated_at saat admin membuka drawer untuk mencegah persetujuan atas data usang (TOCTOU). */
+    #[Locked]
+    public ?string $selectedSubmissionVersion = null;
 
     /** True ketika halaman dibuka dari notifikasi (via ?selected= di URL). Tabel hanya menampilkan 1 baris. */
     public bool $fromNotification = false;
@@ -97,16 +102,19 @@ class ListSubmissions extends Page
         $selectedParam = request()->query('selected');
         $drawerParam = request()->query('drawer');
 
-        if ($selectedParam && Submission::where('id', $selectedParam)->exists()) {
+        if ($selectedParam && ($selectedRecord = Submission::find($selectedParam))) {
             // Dibuka dari notifikasi / tautan luar (?selected=ID) -> mode 1 baris
-            $this->selectedSubmissionId = (int) $selectedParam;
+            $this->selectedSubmissionId = (int) $selectedRecord->id;
+            $this->selectedSubmissionVersion = $selectedRecord->updated_at?->toIso8601String();
             $this->fromNotification = true;
-        } elseif ($drawerParam && Submission::where('id', $drawerParam)->exists()) {
+        } elseif ($drawerParam && ($drawerRecord = Submission::find($drawerParam))) {
             // Dibuka / di-reload saat browsing tabel biasa (?drawer=ID) -> mode tabel lengkap
-            $this->selectedSubmissionId = (int) $drawerParam;
+            $this->selectedSubmissionId = (int) $drawerRecord->id;
+            $this->selectedSubmissionVersion = $drawerRecord->updated_at?->toIso8601String();
             $this->fromNotification = false;
         } else {
             $this->selectedSubmissionId = null;
+            $this->selectedSubmissionVersion = null;
             $this->fromNotification = false;
         }
     }
@@ -174,6 +182,7 @@ class ListSubmissions extends Page
     public function selectSubmission(int $id): void
     {
         $this->selectedSubmissionId = $id;
+        $this->selectedSubmissionVersion = Submission::find($id)?->updated_at?->toIso8601String();
         $this->fromNotification = false;
         $this->activeTab = 'informasi';
     }
@@ -181,6 +190,7 @@ class ListSubmissions extends Page
     public function closeDetail(): void
     {
         $this->selectedSubmissionId = null;
+        $this->selectedSubmissionVersion = null;
         $this->fromNotification = false;
     }
 
@@ -196,19 +206,32 @@ class ListSubmissions extends Page
         $this->showApproveModal = true;
     }
 
+    private function authorizeActiveAdmin(): void
+    {
+        abort_unless(auth()->user()?->isActiveAdmin(), 403);
+    }
+
     public function confirmApprove(): void
     {
+        $this->authorizeActiveAdmin();
+
         $submission = $this->selectedSubmission;
         if (! $submission) {
             return;
         }
 
         try {
-            app(SubmissionDecisionService::class)->approve($submission, $this->approveNotes);
+            app(SubmissionDecisionService::class)->approve(
+                $submission,
+                $this->approveNotes,
+                auth()->id(),
+                $this->selectedSubmissionVersion
+            );
 
             $this->showApproveModal = false;
             $this->approveNotes = null;
             $this->fromNotification = false;
+            $this->selectedSubmissionVersion = $submission->fresh()?->updated_at?->toIso8601String();
             unset($this->selectedSubmission);
 
             Notification::make()
@@ -217,6 +240,9 @@ class ListSubmissions extends Page
                 ->success()
                 ->send();
         } catch (DomainException $e) {
+            $this->selectedSubmissionVersion = $submission->fresh()?->updated_at?->toIso8601String();
+            unset($this->selectedSubmission);
+
             Notification::make()
                 ->title('Persetujuan Gagal')
                 ->body($e->getMessage())
@@ -248,6 +274,8 @@ class ListSubmissions extends Page
 
     public function confirmRevision(?string $feedback = null, ?string $type = null): void
     {
+        $this->authorizeActiveAdmin();
+
         if (! $this->selectedSubmission) {
             return;
         }
@@ -291,12 +319,14 @@ class ListSubmissions extends Page
                 $submission,
                 $this->revisionFeedback,
                 auth()->id(),
-                $type
+                $type,
+                $this->selectedSubmissionVersion
             );
 
             $this->showRevisionModal = false;
             $this->revisionFeedback = '';
             $this->fromNotification = false;
+            $this->selectedSubmissionVersion = $submission->fresh()?->updated_at?->toIso8601String();
             unset($this->selectedSubmission);
 
             Notification::make()
@@ -331,6 +361,8 @@ class ListSubmissions extends Page
 
     public function confirmReject(?string $reason = null): void
     {
+        $this->authorizeActiveAdmin();
+
         if (! $this->selectedSubmission) {
             return;
         }
@@ -350,11 +382,17 @@ class ListSubmissions extends Page
         try {
             $submission = $this->selectedSubmission;
 
-            app(SubmissionDecisionService::class)->reject($submission, $this->rejectReason);
+            app(SubmissionDecisionService::class)->reject(
+                $submission,
+                $this->rejectReason,
+                auth()->id(),
+                $this->selectedSubmissionVersion
+            );
 
             $this->showRejectModal = false;
             $this->rejectReason = '';
             $this->fromNotification = false;
+            $this->selectedSubmissionVersion = $submission->fresh()?->updated_at?->toIso8601String();
             unset($this->selectedSubmission);
 
             Notification::make()
@@ -369,6 +407,8 @@ class ListSubmissions extends Page
 
     public function markMaterialDownloaded(): void
     {
+        $this->authorizeActiveAdmin();
+
         $submission = $this->selectedSubmission;
         if (! $submission) {
             return;

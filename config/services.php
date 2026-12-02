@@ -45,11 +45,11 @@ return [
         'enabled' => env('BRIDGE_SSO_ENABLED', true),
         'base_url' => rtrim((string) env('BRIDGE_SSO_BASE_URL', 'https://bridge.uinssc.ac.id'), '/'),
         'timeout' => (int) env('BRIDGE_SSO_TIMEOUT', 8),
-        'simulate' => (bool) env('BRIDGE_SSO_SIMULATE', false),
+        'simulate' => env('APP_ENV', 'production') !== 'production' && (bool) env('BRIDGE_SSO_SIMULATE', false),
     ],
 
     'demo' => [
-        'quick_login' => (bool) env('DEMO_QUICK_LOGIN', filled(env('DEMO_ADMIN_EMAIL')) && filled(env('DEMO_ADMIN_PASSWORD'))),
+        'quick_login' => env('APP_ENV', 'production') !== 'production' && (bool) env('DEMO_QUICK_LOGIN', false),
         'admin_email' => env('DEMO_ADMIN_EMAIL'),
         'admin_password' => env('DEMO_ADMIN_PASSWORD'),
         'applicant_identifier' => env('DEMO_APPLICANT_IDENTIFIER', '2208101001'),
