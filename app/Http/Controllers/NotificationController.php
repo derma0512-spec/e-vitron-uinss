@@ -54,10 +54,43 @@ class NotificationController extends Controller
         }
 
         if (! empty($notification->data['url'])) {
-            return redirect($notification->data['url']);
+            $safeUrl = $this->resolveSafeRedirectUrl((string) $notification->data['url']);
+            if ($safeUrl !== null) {
+                return redirect($safeUrl);
+            }
         }
 
         return redirect()->route('notifikasi.index');
+    }
+
+    /**
+     * Memastikan URL redirect notifikasi hanya mengarah ke path internal atau host resmi aplikasi.
+     */
+    private function resolveSafeRedirectUrl(?string $url): ?string
+    {
+        $trimmed = trim((string) $url);
+        if ($trimmed === '' || preg_match('/[\r\n\0]/', $trimmed) === 1) {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, '/')) {
+            return str_starts_with($trimmed, '//') ? null : $trimmed;
+        }
+
+        if (filter_var($trimmed, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+
+        $parsed = parse_url($trimmed);
+        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+        $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '' || $appHost === '' || $host !== $appHost) {
+            return null;
+        }
+
+        return $trimmed;
     }
 
     /**

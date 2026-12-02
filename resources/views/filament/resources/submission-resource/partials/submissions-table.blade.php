@@ -94,7 +94,7 @@
                                         x-data="{ isOverflow: false }"
                                         x-init="$nextTick(() => { isOverflow = ($el.scrollWidth > $el.clientWidth); })"
                                         @mouseenter="isOverflow = ($el.scrollWidth > $el.clientWidth)"
-                                        :title="isOverflow ? '{{ addslashes($item->title) }}' : null"
+                                        :title="isOverflow ? @js($item->title) : null"
                                         style="font-weight: 600; color: #1E293B; font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block;"
                                     >
                                         {{ $item->title }}

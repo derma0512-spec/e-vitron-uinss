@@ -457,6 +457,21 @@ class ManageSettings extends Page
             'max_display_days' => 'nullable|integer|min:1|max:365',
             'max_video_duration' => 'required|integer|min:5|max:300',
             'max_file_size' => 'required|integer|min:5|max:500',
+            'template_doc_url' => [
+                'nullable',
+                'string',
+                'max:500',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $raw = trim((string) $value);
+                    if ($raw === '') {
+                        return;
+                    }
+
+                    if (Setting::sanitizeTemplateDocUrl($raw) === null) {
+                        $fail('Tautan template surat harus berupa URL http(s) yang valid atau path internal yang diawali "/".');
+                    }
+                },
+            ],
             'admin_notification_emails' => [
                 'nullable',
                 'string',

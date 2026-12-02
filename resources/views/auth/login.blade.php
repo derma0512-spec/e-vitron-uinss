@@ -101,7 +101,7 @@
 </head>
 <body class="min-h-screen bg-[#F5F8F5] flex flex-col justify-between relative overflow-x-hidden selection:bg-[#0F3D2E] selection:text-white"
     x-data="{
-        identifier: '{{ old('identifier', '') }}',
+        identifier: @js(old('identifier', '')),
         password: '',
         activeDemo: '',
         showPassword: false,

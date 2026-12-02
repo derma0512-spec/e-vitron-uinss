@@ -72,6 +72,7 @@ class BridgeSSOService
 
         try {
             $response = Http::timeout($this->timeout)
+                ->withoutRedirecting()
                 ->acceptJson()
                 ->asForm()
                 ->post("{$this->baseUrl}/api/v2/portal/login", [
@@ -145,7 +146,7 @@ class BridgeSSOService
             return [
                 'success' => false,
                 'status' => 'exception',
-                'message' => 'Terjadi kendala teknis saat menghubungi server portal kampus: '.$e->getMessage(),
+                'message' => 'Terjadi kendala teknis saat menghubungi server portal kampus. Silakan coba beberapa saat lagi.',
                 'token' => null,
             ];
         }
@@ -168,6 +169,7 @@ class BridgeSSOService
 
         try {
             $response = Http::timeout($this->timeout)
+                ->withoutRedirecting()
                 ->acceptJson()
                 ->withToken($token)
                 ->get("{$this->baseUrl}/api/v2/profil");
@@ -291,20 +293,26 @@ class BridgeSSOService
             ?? null;
 
         $avatarUrl = null;
+        $safeIdentifier = basename(str_replace('\\', '/', trim($identifier)));
+
         if (! empty($fotoRaw)) {
-            if (filter_var($fotoRaw, FILTER_VALIDATE_URL)) {
-                $avatarUrl = (string) $fotoRaw;
-            } elseif (file_exists(public_path('storage/avatars/'.$fotoRaw))) {
-                $avatarUrl = '/storage/avatars/'.$fotoRaw;
-            } elseif (file_exists(public_path('storage/avatars/'.$identifier.'.png'))) {
-                $avatarUrl = '/storage/avatars/'.$identifier.'.png';
-            } elseif (file_exists(public_path('storage/avatars/'.$identifier.'.jpg'))) {
-                $avatarUrl = '/storage/avatars/'.$identifier.'.jpg';
+            $fotoStr = trim((string) $fotoRaw);
+            $parsedScheme = strtolower((string) parse_url($fotoStr, PHP_URL_SCHEME));
+
+            if (filter_var($fotoStr, FILTER_VALIDATE_URL) !== false && in_array($parsedScheme, ['http', 'https'], true)) {
+                $avatarUrl = $fotoStr;
             } else {
-                $avatarUrl = '/storage/avatars/'.$fotoRaw;
+                $safeFile = basename(str_replace('\\', '/', $fotoStr));
+                if ($safeFile !== '' && $safeFile !== '.' && $safeFile !== '..' && file_exists(public_path('storage/avatars/'.$safeFile))) {
+                    $avatarUrl = '/storage/avatars/'.$safeFile;
+                } elseif ($safeIdentifier !== '' && file_exists(public_path('storage/avatars/'.$safeIdentifier.'.png'))) {
+                    $avatarUrl = '/storage/avatars/'.$safeIdentifier.'.png';
+                } elseif ($safeIdentifier !== '' && file_exists(public_path('storage/avatars/'.$safeIdentifier.'.jpg'))) {
+                    $avatarUrl = '/storage/avatars/'.$safeIdentifier.'.jpg';
+                }
             }
-        } elseif (file_exists(public_path('storage/avatars/'.$identifier.'.png'))) {
-            $avatarUrl = '/storage/avatars/'.$identifier.'.png';
+        } elseif ($safeIdentifier !== '' && file_exists(public_path('storage/avatars/'.$safeIdentifier.'.png'))) {
+            $avatarUrl = '/storage/avatars/'.$safeIdentifier.'.png';
         }
 
         return [

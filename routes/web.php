@@ -30,7 +30,7 @@ Route::middleware(['auth', EnsureAccountApproved::class, PreventBackHistory::cla
 
 // Rute Pengajuan (Membutuhkan Login Pengaju)
 Route::middleware(['auth', EnsureApplicantRole::class, PreventBackHistory::class])->prefix('pengajuan')->name('pengajuan.')->group(function () {
-    Route::get('/', [SubmissionController::class, 'index'])->name('index');
+    Route::get('/', [SubmissionController::class, 'index'])->name('index')->middleware('throttle:60,1');
     Route::get('/baru', [SubmissionController::class, 'create'])->name('create');
     Route::post('/simpan', [SubmissionController::class, 'store'])->name('store')->middleware('throttle:10,1');
     Route::get('/{ticket_code}/cetak', [SubmissionController::class, 'printProof'])->name('print')->middleware('throttle:20,1');

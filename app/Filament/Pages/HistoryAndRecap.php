@@ -99,6 +99,30 @@ class HistoryAndRecap extends Page
      */
     public const ALLOWED_STATUS_FILTERS = ['perlu_diturunkan', 'selesai', 'ditolak', 'dibatalkan'];
 
+    /**
+     * @var array<int, int>
+     */
+    public const ALLOWED_PER_PAGE = [5, 10, 25, 50, 100];
+
+    public const MAX_PDF_EXPORT_ROWS = 500;
+
+    public const MAX_CSV_EXPORT_ROWS = 5000;
+
+    private function normalizePerPage(): int
+    {
+        if (! in_array($this->perPage, self::ALLOWED_PER_PAGE, true)) {
+            $this->perPage = 10;
+        }
+
+        return $this->perPage;
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->normalizePerPage();
+        $this->resetPage();
+    }
+
     public function mount(): void
     {
         $statusParam = request()->query('filterStatus') ?: request()->query('status');
@@ -477,7 +501,7 @@ class HistoryAndRecap extends Page
         ], fn ($v) => filled($v)));
     }
 
-    protected function getFilteredArchiveRecords(): Collection
+    protected function getFilteredArchiveRecords(?int $limit = null): Collection
     {
         $today = app(VideotronPlaybackService::class)->todayDate();
         $query = $this->applyArchiveBaseQuery(Submission::query()->with(['videotrons', 'user']), $today);
@@ -495,7 +519,12 @@ class HistoryAndRecap extends Page
             });
         }
 
-        return $query->orderBy('ticket_code', 'asc')->get();
+        $query->orderBy('ticket_code', 'asc');
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        return $query->get();
     }
 
     public function exportPdf(): StreamedResponse
@@ -503,7 +532,7 @@ class HistoryAndRecap extends Page
         abort_unless(auth()->user()?->isActiveAdmin(), 403);
 
         return app(ArchiveReportExportService::class)->exportPdf(
-            $this->getFilteredArchiveRecords(),
+            $this->getFilteredArchiveRecords(self::MAX_PDF_EXPORT_ROWS),
             $this->filterStatus,
             $this->periodLabel,
             $this->tableSearch
@@ -515,7 +544,7 @@ class HistoryAndRecap extends Page
         abort_unless(auth()->user()?->isActiveAdmin(), 403);
 
         return app(ArchiveReportExportService::class)->exportXlsx(
-            $this->getFilteredArchiveRecords(),
+            $this->getFilteredArchiveRecords(self::MAX_CSV_EXPORT_ROWS),
             $this->filterStatus,
             $this->periodLabel,
             $this->tableSearch
@@ -636,10 +665,12 @@ class HistoryAndRecap extends Page
             });
         }
 
+        $perPage = $this->normalizePerPage();
+
         if ($this->filterStatus === 'perlu_diturunkan') {
-            return $query->orderByDesc('end_date')->latest('id')->paginate($this->perPage);
+            return $query->orderByDesc('end_date')->latest('id')->paginate($perPage);
         }
 
-        return $query->latest('updated_at')->latest('id')->paginate($this->perPage);
+        return $query->latest('updated_at')->latest('id')->paginate($perPage);
     }
 }

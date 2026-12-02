@@ -6,6 +6,7 @@ use App\Http\Requests\StoreSubmissionRequest;
 use App\Http\Requests\SubmitRevisionRequest;
 use App\Http\Requests\UpdateSubmissionByApplicantRequest;
 use App\Models\Submission;
+use App\Models\SubmissionRevision;
 use App\Models\User;
 use App\Models\Videotron;
 use App\Notifications\AdminSubmissionChangedNotification;
@@ -60,7 +61,7 @@ class SubmissionController extends Controller
         }
 
         if (! empty(trim((string) $search))) {
-            $term = trim((string) $search);
+            $term = addcslashes(trim((string) $search), '\\%_');
             $query->where(function ($q) use ($term) {
                 $q->where('title', 'like', "%{$term}%")
                     ->orWhere('ticket_code', 'like', "%{$term}%")
@@ -439,8 +440,10 @@ class SubmissionController extends Controller
             $newSuratPath = $request->file('surat_peminjaman')->store('surat_peminjaman', 'local');
         }
 
+        $previousSuratPath = $submission->surat_peminjaman;
+
         try {
-            $updated = DB::transaction(function () use ($submission, $validated, $newSuratPath): ?Submission {
+            $updated = DB::transaction(function () use ($submission, $validated, $newSuratPath, &$previousSuratPath): ?Submission {
                 $locked = Submission::whereKey($submission->id)
                     ->where('user_id', Auth::id())
                     ->lockForUpdate()
@@ -449,6 +452,8 @@ class SubmissionController extends Controller
                 if (! $locked || ! Gate::allows('submitRevision', $locked)) {
                     return null;
                 }
+
+                $previousSuratPath = $locked->surat_peminjaman;
 
                 $revType = $locked->effective_revision_type;
                 $allowMateri = in_array($revType, ['materi', 'keduanya'], true);
@@ -508,6 +513,10 @@ class SubmissionController extends Controller
         }
 
         $submission = $updated;
+
+        if ($newSuratPath !== null && is_string($previousSuratPath) && $previousSuratPath !== $newSuratPath) {
+            $this->deleteUnreferencedSurat($previousSuratPath);
+        }
 
         // Notifikasi ke seluruh Admin aktif
         $admins = User::activeAdmins()->get();
@@ -638,6 +647,8 @@ class SubmissionController extends Controller
                     $updateData['end_date'] = $newEnd;
                 }
 
+                $previousSuratPath = $locked->surat_peminjaman;
+
                 if ($suratChanged) {
                     $updateData['surat_peminjaman'] = $newSuratPath;
                 }
@@ -660,6 +671,7 @@ class SubmissionController extends Controller
                 return [
                     'state' => 'updated',
                     'submission' => $locked,
+                    'previousSuratPath' => $previousSuratPath,
                     'changeTags' => $changeTags,
                     'changeDetails' => $changeDetails,
                     'reason' => $reason,
@@ -684,6 +696,10 @@ class SubmissionController extends Controller
             }
 
             return back()->with('error', 'Perubahan konten atau jadwal hanya dapat diajukan pada pengajuan yang masih aktif.');
+        }
+
+        if ($newSuratPath !== null && is_string($result['previousSuratPath'] ?? null) && $result['previousSuratPath'] !== $newSuratPath) {
+            $this->deleteUnreferencedSurat($result['previousSuratPath']);
         }
 
         /** @var Submission $submission */
@@ -795,7 +811,10 @@ class SubmissionController extends Controller
         }
 
         $relativePath = ltrim((string) $submission->surat_peminjaman, '/');
-        if (str_contains($relativePath, '..') || str_contains($relativePath, '\\') || str_contains($relativePath, "\0")) {
+        if (! str_starts_with($relativePath, 'surat_peminjaman/')
+            || str_contains($relativePath, '..')
+            || str_contains($relativePath, '\\')
+            || str_contains($relativePath, "\0")) {
             abort(404);
         }
 
@@ -817,9 +836,34 @@ class SubmissionController extends Controller
         return response()->file($fullPath, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => $disposition,
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-transform, max-age=0',
         ]);
+    }
+
+    /**
+     * Hapus berkas surat lama jika sudah tidak direferensikan oleh pengajuan maupun riwayat revisi.
+     */
+    private function deleteUnreferencedSurat(string $path): void
+    {
+        $relativePath = ltrim($path, '/');
+        if ($relativePath === ''
+            || ! str_starts_with($relativePath, 'surat_peminjaman/')
+            || str_contains($relativePath, '..')
+            || str_contains($relativePath, '\\')
+            || str_contains($relativePath, "\0")) {
+            return;
+        }
+
+        $stillUsedInSubmission = Submission::where('surat_peminjaman', $relativePath)->exists();
+        $stillUsedInRevision = SubmissionRevision::where('previous_surat_peminjaman', $relativePath)
+            ->orWhere('updated_surat_peminjaman', $relativePath)
+            ->exists();
+
+        if (! $stillUsedInSubmission && ! $stillUsedInRevision) {
+            Storage::disk('local')->delete($relativePath);
+        }
     }
 
     /**

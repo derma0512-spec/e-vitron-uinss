@@ -106,14 +106,14 @@
                       method="POST"
                       enctype="multipart/form-data"
                       x-data="{
-                          originalGdrive: '{{ $submission->gdrive_link }}',
-                          currentGdrive: '{{ $submission->gdrive_link }}',
+                          originalGdrive: @js($submission->gdrive_link),
+                          currentGdrive: @js($submission->gdrive_link),
                           fileName: '',
                           fileSize: '',
                           isDragging: false,
                           fileError: '',
                           validateSubmit(e) {
-                              if ('{{ $revType }}' === 'surat' && !this.fileName) {
+                              if (@js($revType) === 'surat' && !this.fileName) {
                                   e.preventDefault();
                                   this.fileError = 'Wajib memilih berkas Surat Permohonan baru (PDF).';
                                   return false;

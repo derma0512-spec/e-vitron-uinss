@@ -13,27 +13,39 @@ class CleanUserDemoData extends Command
      *
      * @var string
      */
-    protected $signature = 'sipetron:clean-user-demo-data {identifier=2388010023} {--prodi= : Update unit_or_prodi pengguna}';
+    protected $signature = 'sipetron:clean-user-demo-data {identifier : NIM/NIP pengguna yang data dummy-nya akan dibersihkan} {--prodi= : Update unit_or_prodi pengguna} {--force : Lewati konfirmasi interaktif di lingkungan non-produksi}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Bersihkan data dummy pengajuan dari akun pengguna tertentu';
+    protected $description = 'Bersihkan data dummy pengajuan dari akun pengguna tertentu (khusus non-produksi)';
 
     /**
      * Execute the console command.
      */
     public function handle(): int
     {
-        $identifier = (string) $this->argument('identifier');
+        if (app()->isProduction()) {
+            $this->error('Perintah ini dinonaktifkan di lingkungan produksi demi keamanan data.');
+
+            return self::FAILURE;
+        }
+
+        $identifier = trim((string) $this->argument('identifier'));
         $user = User::where('identifier', $identifier)->first();
 
         if (! $user) {
             $this->error("Pengguna dengan identifier {$identifier} tidak ditemukan.");
 
             return self::FAILURE;
+        }
+
+        if (! $this->option('force') && ! $this->confirm("Hapus seluruh pengajuan dan notifikasi milik {$user->name} ({$identifier})?", false)) {
+            $this->info('Operasi dibatalkan.');
+
+            return self::SUCCESS;
         }
 
         $submissions = Submission::where('user_id', $user->id)->get();

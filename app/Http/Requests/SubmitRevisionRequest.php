@@ -70,7 +70,7 @@ class SubmitRevisionRequest extends FormRequest
         $revType = $submission->effective_revision_type;
 
         $rules = [
-            'user_reply' => 'required|string',
+            'user_reply' => 'required|string|max:2000',
         ];
 
         if (in_array($revType, ['materi', 'keduanya'], true)) {
@@ -109,6 +109,7 @@ class SubmitRevisionRequest extends FormRequest
     {
         return [
             'user_reply.required' => 'Penjelasan perbaikan wajib diisi.',
+            'user_reply.max' => 'Penjelasan perbaikan maksimal 2000 karakter.',
             'gdrive_link.required' => 'Link Google Drive bahan tayang revisi wajib diisi.',
             'gdrive_link.prohibited' => 'Perubahan link Google Drive tidak diizinkan untuk jenis revisi surat saja.',
             'gdrive_link.url' => 'Format link Google Drive harus berupa URL yang valid.',

@@ -87,6 +87,20 @@ class ListSubmissions extends Page
      */
     public const FILTERABLE_STATUSES = ['menunggu', 'revisi', 'terjadwal', 'tayang', 'disetujui'];
 
+    /**
+     * @var array<int, int>
+     */
+    public const ALLOWED_PER_PAGE = [5, 10, 25, 50, 100];
+
+    private function normalizePerPage(): int
+    {
+        if (! in_array($this->perPage, self::ALLOWED_PER_PAGE, true)) {
+            $this->perPage = 10;
+        }
+
+        return $this->perPage;
+    }
+
     public function mount(): void
     {
         // Kompatibilitas tautan lama: ?tableFilters[status][value]=menunggu
@@ -134,8 +148,9 @@ class ListSubmissions extends Page
         $this->resetPage();
     }
 
-    public function updatingPerPage(): void
+    public function updatedPerPage(): void
     {
+        $this->normalizePerPage();
         $this->resetPage();
     }
 
@@ -498,7 +513,7 @@ class ListSubmissions extends Page
         return $query
             ->latest('created_at')
             ->latest('id')
-            ->paginate($this->perPage);
+            ->paginate($this->normalizePerPage());
     }
 
     public function getTotalCountProperty(): int
