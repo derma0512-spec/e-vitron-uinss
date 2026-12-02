@@ -226,6 +226,24 @@ class ManageSettings extends Page
             ->get();
     }
 
+    /**
+     * Daftar alamat email akun Admin aktif yang otomatis menerima notifikasi sistem.
+     *
+     * @return array<int, string>
+     */
+    public function getActiveAdminEmailsProperty(): array
+    {
+        return User::activeAdmins()
+            ->orderByDesc('is_super_admin')
+            ->orderBy('name')
+            ->pluck('email')
+            ->filter(fn (mixed $email): bool => is_string($email) && filter_var(trim($email), FILTER_VALIDATE_EMAIL) !== false)
+            ->map(fn (string $email): string => strtolower(trim($email)))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     public function openCreateAdminModal(): void
     {
         $this->authorizeAdminManagement();

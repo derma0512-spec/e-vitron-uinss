@@ -172,23 +172,15 @@
                             {{-- Field WhatsApp --}}
                             <div class="sipetron-form-group">
                                 <label class="sipetron-form-label">Nomor WhatsApp Helpdesk</label>
-                                <input type="text" wire:model.defer="helpdesk_whatsapp" class="sipetron-form-input" placeholder="081234567890 atau +6281234567890">
+                                <input type="text" name="helpdesk_whatsapp_public" autocomplete="off" wire:model.defer="helpdesk_whatsapp" class="sipetron-form-input" placeholder="081234567890 atau +6281234567890">
                                 <span class="sipetron-form-hint">Format bebas: bisa diawali <strong>08...</strong> atau <strong>+62...</strong> (sistem otomatis menghubungkan tautan WhatsApp pemohon).</span>
                             </div>
 
                             {{-- Field Email --}}
                             <div class="sipetron-form-group">
                                 <label class="sipetron-form-label">Pos-el (Email) Layanan Bantuan</label>
-                                <input type="email" wire:model.defer="helpdesk_email" class="sipetron-form-input" placeholder="info@uinssc.ac.id">
-                                <span class="sipetron-form-hint">Email resmi untuk korespondensi teknis dan pertanyaan pemohon.</span>
-                            </div>
-
-                            {{-- Field Email Penerima Notifikasi Admin --}}
-                            <div class="sipetron-form-group sipetron-col-full">
-                                <label class="sipetron-form-label">Email Penerima Notifikasi Admin (Perubahan Pemohon)</label>
-                                <input type="text" wire:model.defer="admin_notification_emails" class="sipetron-form-input" placeholder="admin.videotron@uinssc.ac.id, upt.tik@uinssc.ac.id">
-                                <span class="sipetron-form-hint">Opsional. Masukkan alamat email tambahan (pisahkan dengan koma) untuk menerima notifikasi otomatis saat pemohon mengubah konten atau jadwal tayang. Tidak memerlukan password email penerima; selain alamat ini, email seluruh akun Admin aktif juga otomatis dikirimi notifikasi.</span>
-                                @error('admin_notification_emails') <span class="sipetron-form-error">{{ $message }}</span> @enderror
+                                <input type="email" name="helpdesk_email_public" autocomplete="off" wire:model.defer="helpdesk_email" class="sipetron-form-input" placeholder="info@uinssc.ac.id">
+                                <span class="sipetron-form-hint">Email resmi publik yang ditampilkan di footer &amp; halaman bantuan (tidak terkait dengan penerima notifikasi internal).</span>
                             </div>
                         </div>
                     </div>
@@ -219,6 +211,34 @@
                                 <label class="sipetron-form-label">Lokasi Ruang Layanan Fisik</label>
                                 <input type="text" wire:model.defer="helpdesk_location" class="sipetron-form-input" placeholder="Gedung Rektorat Kampus UIN Siber Syekh Nurjati Cirebon">
                                 <span class="sipetron-form-hint">Gedung dan lantai tempat pemohon dapat berkonsultasi secara tatap muka.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Subgroup 3: Notifikasi Email Internal Admin (Terpisah dari Kontak Publik) --}}
+                    <div class="sipetron-subgroup">
+                        <div class="sipetron-subgroup-header">
+                            <span class="sipetron-subgroup-title">
+                                <span class="sipetron-subgroup-badge">
+                                    <svg class="sipetron-subgroup-badge-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+                                    </svg>
+                                </span>
+                                <span>Notifikasi Email Internal Admin</span>
+                            </span>
+                        </div>
+                        <div class="sipetron-form-grid sipetron-form-grid-2">
+                            <div class="sipetron-form-group sipetron-col-full">
+                                <label class="sipetron-form-label">Email Tambahan Penerima Notifikasi Perubahan Pemohon <span style="font-weight: 500; color: #64748B;">(Opsional)</span></label>
+                                <input type="text" name="internal_admin_notif_recipients" autocomplete="off" data-lpignore="true" wire:model.defer="admin_notification_emails" class="sipetron-form-input" placeholder="operator.videotron@uinssc.ac.id, upt.tik@uinssc.ac.id">
+                                <span class="sipetron-form-hint">Terpisah dari Pos-el publik di atas dan tidak tampil di portal pemohon. Pisahkan dengan koma jika lebih dari satu; tidak memerlukan password email penerima.</span>
+                                @if(! empty($this->activeAdminEmails))
+                                    <div style="margin-top: 0.45rem; padding: 0.5rem 0.7rem; border-radius: 0.5rem; background: #F4F9F6; border: 1px solid #D8EAE0; font-size: 0.75rem; color: #1E5546; line-height: 1.5;">
+                                        <strong>Otomatis terkirim ke akun Tim Admin aktif:</strong>
+                                        <span>{{ implode(', ', $this->activeAdminEmails) }}</span>
+                                    </div>
+                                @endif
+                                @error('admin_notification_emails') <span class="sipetron-form-error">{{ $message }}</span> @enderror
                             </div>
                         </div>
                     </div>
