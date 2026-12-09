@@ -85,8 +85,7 @@
                     <div class="p-3 sm:p-3.5 rounded-xl border border-slate-200/90 bg-white shadow-2xs flex flex-col justify-between">
                         <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">Status Awal</span>
                         <div class="mt-1">
-                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/80 shadow-2xs">
-                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            <span class="inline-flex items-center text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/80 shadow-2xs">
                                 <span>{{ $subData['status'] }}</span>
                             </span>
                         </div>

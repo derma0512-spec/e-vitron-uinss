@@ -154,9 +154,8 @@
 
                     <!-- Jurusan Badge Mini -->
                     @if(!empty($userProdi))
-                      <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-[10.5px] font-semibold border border-slate-200/90 shadow-2xs">
-                        <span class="h-1.5 w-1.5 rounded-full bg-[#1E755D]"></span>
-                        <span class="truncate max-w-[125px]">{{ $userProdi }}</span>
+                      <div class="mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-[10.5px] font-semibold border border-slate-200/90 shadow-2xs">
+                        <span class="truncate max-w-[140px]">{{ $userProdi }}</span>
                       </div>
                     @endif
                   </div>
@@ -231,9 +230,8 @@
                   </p>
                 @endif
                 @if(!empty($userProdi))
-                  <div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[10.5px] font-bold">
-                    <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span>
-                    <span class="truncate max-w-[130px]">{{ $userProdi }}</span>
+                  <div class="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[10.5px] font-bold">
+                    <span class="truncate max-w-[145px]">{{ $userProdi }}</span>
                   </div>
                 @endif
               </div>
@@ -295,9 +293,6 @@
               </svg>
               <span>Beranda</span>
             </div>
-            @if(request()->routeIs('home'))
-              <span class="h-2 w-2 rounded-full bg-[#D9A93B] shrink-0"></span>
-            @endif
           </a>
 
           <!-- 2. Ajukan Penayangan -->
@@ -309,9 +304,6 @@
               </svg>
               <span>Ajukan Penayangan</span>
             </div>
-            @if(request()->routeIs('pengajuan.create'))
-              <span class="h-2 w-2 rounded-full bg-[#D9A93B] shrink-0"></span>
-            @endif
           </a>
 
           <!-- 3. Pengajuan Saya -->
@@ -323,9 +315,6 @@
               </svg>
               <span>Pengajuan Saya</span>
             </div>
-            @if(request()->routeIs('pengajuan.index', 'pengajuan.show'))
-              <span class="h-2 w-2 rounded-full bg-[#D9A93B] shrink-0"></span>
-            @endif
           </a>
 
           <!-- 4. Informasi & Panduan -->
@@ -337,9 +326,6 @@
               </svg>
               <span>Informasi & Panduan</span>
             </div>
-            @if(request()->routeIs('panduan'))
-              <span class="h-2 w-2 rounded-full bg-[#D9A93B] shrink-0"></span>
-            @endif
           </a>
 
         </nav>

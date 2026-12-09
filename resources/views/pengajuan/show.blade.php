@@ -367,7 +367,6 @@
                                 };
                             @endphp
                             <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full {{ $isTroubled ? 'bg-amber-50 border border-amber-300 text-amber-900' : 'bg-[#E3F1EA] border border-[#0E4D3C]/20 text-[#0E4D3C]' }} text-xs">
-                                <span class="h-1.5 w-1.5 rounded-full {{ $isTroubled ? 'bg-amber-500 animate-pulse' : 'bg-[#0E4D3C]' }}"></span>
                                 <span class="font-bold">{{ $v->name }}</span>
                                 <span class="{{ $isTroubled ? 'text-amber-700' : 'text-[#3D6B5C]' }}">({{ $v->location }})</span>
                                 @if($isTroubled)

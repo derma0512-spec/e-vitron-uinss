@@ -48,13 +48,4 @@ return [
         'simulate' => env('APP_ENV', 'production') !== 'production' && (bool) env('BRIDGE_SSO_SIMULATE', false),
     ],
 
-    'demo' => [
-        'quick_login' => env('APP_ENV', 'production') !== 'production' && (bool) env('DEMO_QUICK_LOGIN', false),
-        'admin_email' => env('DEMO_ADMIN_EMAIL'),
-        'admin_password' => env('DEMO_ADMIN_PASSWORD'),
-        'applicant_identifier' => env('DEMO_APPLICANT_IDENTIFIER', '2208101001'),
-        'applicant_email' => env('DEMO_APPLICANT_EMAIL', '2208101001@student.uin.ac.id'),
-        'applicant_password' => env('DEMO_APPLICANT_PASSWORD', env('DEMO_ADMIN_PASSWORD')),
-    ],
-
 ];

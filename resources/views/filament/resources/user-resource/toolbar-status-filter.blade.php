@@ -97,7 +97,6 @@
                     class="sipetron-dropdown-item {{ $isSelected ? 'is-selected' : '' }}"
                 >
                     <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                        <span style="width: 8px; height: 8px; border-radius: 9999px; background: {{ $opt['dot'] }}; flex-shrink: 0;"></span>
                         <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $opt['label'] }}</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto;">

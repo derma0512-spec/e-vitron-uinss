@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\UserResource;
 use App\Models\Submission;
 use App\Models\User;
 use App\Notifications\AccountApprovalNotification;
@@ -295,65 +294,12 @@ class AuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_demo_quick_login_is_hidden_by_default_and_works_when_enabled_with_exhibition_seeder(): void
+    public function test_login_page_never_exposes_demo_quick_login_controls(): void
     {
-        config(['services.demo.quick_login' => false]);
-
-        $defaultLoginView = $this->get('/login');
-        $defaultLoginView->assertStatus(200);
-        $defaultLoginView->assertDontSee('Akses Cepat Demo');
-        $defaultLoginView->assertDontSee('demo-quick-login', false);
-        $defaultLoginView->assertSee('evitron-portrait-responsive-styles', false);
-
-        config([
-            'services.demo.quick_login' => true,
-            'services.demo.admin_email' => 'admin.evitron@uinssc.ac.id',
-            'services.demo.admin_password' => 'UinsscDemo26',
-            'services.demo.applicant_identifier' => '2208101001',
-            'services.demo.applicant_email' => '2208101001@student.uin.ac.id',
-            'services.demo.applicant_password' => 'UinsscDemo26',
-        ]);
-
-        $demoLoginView = $this->get('/login');
-        $demoLoginView->assertStatus(200);
-        $demoLoginView->assertSee('Akses Cepat Demo');
-        $demoLoginView->assertSee('Pemohon Demo');
-        $demoLoginView->assertSee('Admin E-VITRON');
-        $demoLoginView->assertSee('2208101001');
-        $demoLoginView->assertSee('evitron-portrait-responsive-styles', false);
-
-        $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\ExhibitionDemoSeeder', '--force' => true])
-            ->assertExitCode(0);
-
-        $this->assertDatabaseHas('users', [
-            'email' => 'admin.evitron@uinssc.ac.id',
-            'name' => 'Admin E-VITRON',
-            'role' => 'admin',
-        ]);
-        $this->assertDatabaseHas('users', [
-            'identifier' => '2208101001',
-            'email' => '2208101001@student.uin.ac.id',
-            'role' => 'mahasiswa',
-            'auth_type' => 'campus_sso',
-        ]);
-        $this->assertSame(0, UserResource::getEloquentQuery()->count());
-        $this->assertSame(3, Submission::count());
-
-        $admin = User::where('email', 'admin.evitron@uinssc.ac.id')->firstOrFail();
-        $this->assertTrue($admin->isActiveAdmin());
-        $this->assertFalse($admin->isSuperAdmin());
-        config(['services.demo.quick_login' => false]);
-        $adminDashboardDefault = $this->actingAs($admin)->get('/admin');
-        $adminDashboardDefault->assertStatus(200);
-        $adminDashboardDefault->assertSee('sipetron-portrait-responsive-styles', false);
-
-        $this->post('/logout');
-
-        config(['services.demo.quick_login' => true]);
-        $applicantLogin = $this->post('/login', [
-            'identifier' => '2208101001',
-            'password' => 'UinsscDemo26',
-        ]);
-        $applicantLogin->assertRedirect(route('home'));
+        $loginView = $this->get('/login');
+        $loginView->assertStatus(200);
+        $loginView->assertDontSee('Akses Cepat Demo');
+        $loginView->assertDontSee('demo-quick-login', false);
+        $loginView->assertSee('evitron-portrait-responsive-styles', false);
     }
 }

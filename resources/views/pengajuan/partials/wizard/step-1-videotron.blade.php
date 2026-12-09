@@ -420,7 +420,6 @@
                                     <!-- Baris Header Status -->
                                     <div class="flex items-center justify-between gap-1.5 flex-wrap">
                                         <div class="flex items-center gap-1.5 min-w-0">
-                                            <span class="h-2 w-2 rounded-full shrink-0 {{ $statusDot }} {{ !$isUnavailable ? 'animate-pulse' : '' }}"></span>
                                             <span class="font-bold text-[11.5px] sm:text-[12px] leading-none {{ $headerClasses }}">{{ $statusLabel }}</span>
                                         </div>
                                         @if($estDate)

@@ -97,8 +97,7 @@
             </a>
 
             <!-- Badge Kampus Resmi UIN SSC -->
-            <div class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-[#DCE7DF] text-[#1A332C] text-xs font-semibold shadow-xs">
-                <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+            <div class="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/80 border border-[#DCE7DF] text-[#1A332C] text-xs font-semibold shadow-xs">
                 <span>UIN Siber Syekh Nurjati Cirebon</span>
             </div>
         </div>

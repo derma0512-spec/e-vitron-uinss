@@ -204,7 +204,6 @@
             <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; background: #F8FAF9; border: 1px solid #E2E8F0; border-radius: 0.75rem; padding: 0.4rem 0.375rem; margin-bottom: 0.75rem;">
                 <div class="sipetron-status-pill sipetron-status-pill-active" title="Jumlah layar operasional aktif">
                     <span style="display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.65625rem; font-weight: 700; color: #16A34A; white-space: nowrap;">
-                        <span class="sipetron-status-pulse" style="width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: #16A34A; flex-shrink: 0;"></span>
                         Aktif
                     </span>
                     <span class="sipetron-status-pill-val" style="font-size: 0.8125rem; font-weight: 800; color: {{ $deviceStats['active'] > 0 ? '#16A34A' : '#94A3B8' }}; display: block; margin-top: 0.0625rem;">{{ $deviceStats['active'] }}</span>
@@ -212,7 +211,6 @@
 
                 <div class="sipetron-status-pill sipetron-status-pill-repair" title="Jumlah layar dalam perbaikan/pemeliharaan">
                     <span style="display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.65625rem; font-weight: 700; color: #D97706; white-space: nowrap;">
-                        <span style="width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: #D97706; flex-shrink: 0;"></span>
                         Perbaikan
                     </span>
                     <span class="sipetron-status-pill-val" style="font-size: 0.8125rem; font-weight: 700; color: {{ $deviceStats['repair'] > 0 ? '#D97706' : '#94A3B8' }}; display: block; margin-top: 0.0625rem;">{{ $deviceStats['repair'] }}</span>
@@ -220,7 +218,6 @@
 
                 <div class="sipetron-status-pill sipetron-status-pill-issue" title="Jumlah layar dengan kendala / offline">
                     <span style="display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.65625rem; font-weight: 700; color: #DC2626; white-space: nowrap;">
-                        <span style="width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: #DC2626; flex-shrink: 0;"></span>
                         Gangguan
                     </span>
                     <span class="sipetron-status-pill-val" style="font-size: 0.8125rem; font-weight: 700; color: {{ $deviceStats['issue'] > 0 ? '#DC2626' : '#94A3B8' }}; display: block; margin-top: 0.0625rem;">{{ $deviceStats['issue'] }}</span>
@@ -228,7 +225,6 @@
 
                 <div class="sipetron-status-pill sipetron-status-pill-inactive" title="Jumlah layar nonaktif">
                     <span style="display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.65625rem; font-weight: 700; color: #64748B; white-space: nowrap;">
-                        <span style="width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: #94A3B8; flex-shrink: 0;"></span>
                         Nonaktif
                     </span>
                     <span class="sipetron-status-pill-val" style="font-size: 0.8125rem; font-weight: 700; color: {{ $deviceStats['inactive'] > 0 ? '#475569' : '#94A3B8' }}; display: block; margin-top: 0.0625rem;">{{ $deviceStats['inactive'] }}</span>
@@ -284,7 +280,6 @@
                             style="height: 100%; min-height: 2.75rem; width: 100%; box-sizing: border-box; text-decoration: none; cursor: pointer;"
                             title="Klik untuk melihat video yang seharusnya tayang hari ini di {{ $v->name }} ({{ $activeCount > 0 ? $activeCount.' tayang' : 'Kosong' }})"
                         >
-                            <span class="sipetron-chip-dot {{ $isActive ? 'sipetron-status-pulse' : '' }}" style="background: {{ $statusInfo['dot'] }};"></span>
                             <div style="min-width: 0; flex: 1;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.35rem;">
                                     <span class="sipetron-chip-name">{{ $v->name }}</span>

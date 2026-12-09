@@ -88,13 +88,11 @@
                                     </span>
                                 @endif
                                 @if($isActive)
-                                    <span style="display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.65625rem; font-weight: 700; color: #047857; background: #ECFDF5; border: 1px solid #A7F3D0; padding: 0.05rem 0.5rem; border-radius: 9999px;">
-                                        <span style="width: 5px; height: 5px; border-radius: 9999px; background: #10B981;"></span>
+                                    <span style="display: inline-flex; align-items: center; font-size: 0.65625rem; font-weight: 700; color: #047857; background: #ECFDF5; border: 1px solid #A7F3D0; padding: 0.05rem 0.5rem; border-radius: 9999px;">
                                         Aktif
                                     </span>
                                 @else
-                                    <span style="display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.65625rem; font-weight: 700; color: #64748B; background: #F1F5F9; border: 1px solid #CBD5E1; padding: 0.05rem 0.5rem; border-radius: 9999px;">
-                                        <span style="width: 5px; height: 5px; border-radius: 9999px; background: #94A3B8;"></span>
+                                    <span style="display: inline-flex; align-items: center; font-size: 0.65625rem; font-weight: 700; color: #64748B; background: #F1F5F9; border: 1px solid #CBD5E1; padding: 0.05rem 0.5rem; border-radius: 9999px;">
                                         Nonaktif
                                     </span>
                                 @endif

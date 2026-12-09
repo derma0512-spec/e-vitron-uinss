@@ -332,60 +332,20 @@ class AdminManagementAndSecurityTest extends TestCase
         ])->assertSuccessful();
     }
 
-    public function test_demo_admin_account_is_locked_only_while_demo_quick_login_is_enabled(): void
+    public function test_super_admin_can_change_own_password_normally(): void
     {
-        $demoAdmin = $this->createSuperAdmin('demo.admin@uinssc.ac.id', 'Admin Demo');
-        $demoAdmin->update(['password' => Hash::make('DemoPass2026!')]);
+        $admin = $this->createSuperAdmin('super.change@uinssc.ac.id', 'Super Admin');
+        $admin->update(['password' => Hash::make('OldPass2026!')]);
 
-        $otherSuperAdmin = $this->createSuperAdmin('other.super@uinssc.ac.id', 'Super Admin Lain');
-
-        config([
-            'services.demo.quick_login' => true,
-            'services.demo.admin_email' => 'demo.admin@uinssc.ac.id',
-        ]);
-
-        // 1. Saat DEMO_QUICK_LOGIN=true, ubah password mandiri ditolak 403
-        $this->actingAs($demoAdmin)
+        $this->actingAs($admin->fresh())
             ->postJson(route('admin.change-password'), [
-                'current_password' => 'DemoPass2026!',
-                'new_password' => 'HackedPass2026!',
-                'new_password_confirmation' => 'HackedPass2026!',
-            ])
-            ->assertStatus(403);
-
-        $this->assertTrue(Hash::check('DemoPass2026!', $demoAdmin->fresh()->password));
-
-        // 2. Super Admin lain di UI tidak dapat menonaktifkan, menurunkan peran, atau mereset password akun demo
-        $service = app(AdminAccountService::class);
-        foreach ([
-            fn () => $service->setAdminActiveStatus($demoAdmin, false, $otherSuperAdmin),
-            fn () => $service->updateAdminRole($demoAdmin, false, $otherSuperAdmin),
-            fn () => $service->resetAdminPassword($demoAdmin, 'ResetLain2026!', $otherSuperAdmin),
-        ] as $operation) {
-            try {
-                $operation();
-                $this->fail('Operasi mutasi akun admin demo seharusnya ditolak saat mode demo aktif.');
-            } catch (DomainException $e) {
-                $this->assertStringContainsString('mode demo', $e->getMessage());
-            }
-        }
-
-        // 3. Pemulihan lewat CLI ($actor = null) tetap diizinkan
-        $service->resetAdminPassword($demoAdmin, 'CliReset2026!', null);
-        $this->assertTrue(Hash::check('CliReset2026!', $demoAdmin->fresh()->password));
-
-        // 4. Saat DEMO_QUICK_LOGIN=false (mode produksi), ubah password berjalan normal 200 OK
-        config(['services.demo.quick_login' => false]);
-
-        $this->actingAs($demoAdmin->fresh())
-            ->postJson(route('admin.change-password'), [
-                'current_password' => 'CliReset2026!',
+                'current_password' => 'OldPass2026!',
                 'new_password' => 'ProdSecure2026!',
                 'new_password_confirmation' => 'ProdSecure2026!',
             ])
             ->assertOk()
             ->assertJson(['success' => true]);
 
-        $this->assertTrue(Hash::check('ProdSecure2026!', $demoAdmin->fresh()->password));
+        $this->assertTrue(Hash::check('ProdSecure2026!', $admin->fresh()->password));
     }
 }

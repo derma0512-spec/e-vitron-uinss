@@ -56,13 +56,11 @@
 
                             {{-- Badge Status Penayangan --}}
                             @if ($item['status_type'] === 'live')
-                                <span style="display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.45rem; border-radius: 9999px; background: #DCFCE7; border: 1px solid #BBF7D0; font-size: 0.625rem; font-weight: 700; color: #16A34A; white-space: nowrap; flex-shrink: 0;">
-                                    <span class="sipetron-status-pulse" style="width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: #16A34A;"></span>
+                                <span style="display: inline-flex; align-items: center; padding: 0.125rem 0.5rem; border-radius: 9999px; background: #DCFCE7; border: 1px solid #BBF7D0; font-size: 0.625rem; font-weight: 700; color: #16A34A; white-space: nowrap; flex-shrink: 0;">
                                     Sedang Tayang
                                 </span>
                             @elseif ($item['status_type'] === 'tomorrow')
-                                <span style="display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.45rem; border-radius: 9999px; background: #E0F2FE; border: 1px solid #BAE6FD; font-size: 0.625rem; font-weight: 700; color: #0284C7; white-space: nowrap; flex-shrink: 0;">
-                                    <span style="width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: #0284C7;"></span>
+                                <span style="display: inline-flex; align-items: center; padding: 0.125rem 0.5rem; border-radius: 9999px; background: #E0F2FE; border: 1px solid #BAE6FD; font-size: 0.625rem; font-weight: 700; color: #0284C7; white-space: nowrap; flex-shrink: 0;">
                                     Mulai Besok
                                 </span>
                             @else

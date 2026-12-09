@@ -18,12 +18,6 @@
                             class="sipetron-takedown-pill {{ $filterStatus === 'perlu_diturunkan' ? 'is-active' : '' }}"
                             title="{{ $filterStatus === 'perlu_diturunkan' ? 'Klik untuk kembali ke semua riwayat' : 'Klik untuk memfilter video habis masa tayang yang perlu diturunkan' }}"
                         >
-                            @if(($stats['pending_takedown'] ?? 0) > 0)
-                                <span style="position: relative; display: inline-flex; width: 7px; height: 7px;">
-                                    <span style="position: absolute; display: inline-flex; height: 100%; width: 100%; border-radius: 9999px; background: #F59E0B; opacity: 0.75; animation: sipetron-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
-                                    <span style="position: relative; display: inline-flex; border-radius: 9999px; width: 7px; height: 7px; background: #D97706;"></span>
-                                </span>
-                            @endif
                             <span>{{ $stats['pending_takedown'] ?? 0 }} Perlu Diturunkan</span>
                         </button>
                     @endif
@@ -245,15 +239,13 @@
                                     <div class="sipetron-cell-center">
                                         @if($isPendingTakedown)
                                             <span
-                                                style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 700; background: #FEF3C7; color: #B45309; border: 1px solid rgba(0, 0, 0, 0.05);"
+                                                style="display: inline-flex; align-items: center; padding: 0.22rem 0.65rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 700; background: #FEF3C7; color: #B45309; border: 1px solid rgba(0, 0, 0, 0.05);"
                                                 @if($daysOverdue !== null) title="Masa tayang berakhir {{ $daysOverdue }} hari lalu" @endif
                                             >
-                                                <span style="width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: #D97706;"></span>
                                                 Perlu Diturunkan
                                             </span>
                                         @else
-                                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 700; background: {{ $statusBadge['bg'] }}; color: {{ $statusBadge['text'] }}; border: 1px solid rgba(0, 0, 0, 0.05);">
-                                                <span style="width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: {{ $statusBadge['dot'] }};"></span>
+                                            <span style="display: inline-flex; align-items: center; padding: 0.22rem 0.65rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 700; background: {{ $statusBadge['bg'] }}; color: {{ $statusBadge['text'] }}; border: 1px solid rgba(0, 0, 0, 0.05);">
                                                 {{ $statusBadge['label'] }}
                                             </span>
                                         @endif
@@ -529,8 +521,7 @@
                         </div>
 
                         <div style="display: flex; align-items: center; gap: 0.625rem; flex-shrink: 0;">
-                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; background: {{ $detailBadge['bg'] }}; color: {{ $detailBadge['text'] }}; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
-                                <span style="width: 0.45rem; height: 0.45rem; border-radius: 9999px; background: {{ $detailBadge['dot'] }};"></span>
+                            <span style="display: inline-flex; align-items: center; padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; background: {{ $detailBadge['bg'] }}; color: {{ $detailBadge['text'] }}; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
                                 {{ $detailBadge['label'] }}
                             </span>
 

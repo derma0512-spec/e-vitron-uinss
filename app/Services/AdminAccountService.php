@@ -52,22 +52,6 @@ class AdminAccountService
     }
 
     /**
-     * Menentukan apakah akun admin merupakan akun demo yang dikunci selama mode DEMO_QUICK_LOGIN aktif.
-     */
-    public static function isProtectedDemoAdmin(User $user): bool
-    {
-        if (! config('services.demo.quick_login')) {
-            return false;
-        }
-
-        $demoAdminEmail = strtolower(trim((string) config('services.demo.admin_email')));
-
-        return $demoAdminEmail !== ''
-            && $user->isAdmin()
-            && strtolower(trim((string) $user->email)) === $demoAdminEmail;
-    }
-
-    /**
      * Mempromosikan atau menurunkan hak Super Admin pada akun admin lain.
      *
      * @throws AuthorizationException
@@ -79,10 +63,6 @@ class AdminAccountService
 
         if (! $target->isAdmin()) {
             throw new DomainException('Hanya akun dengan peran admin yang dapat diubah tingkat aksesnya.');
-        }
-
-        if ($actor !== null && self::isProtectedDemoAdmin($target)) {
-            throw new DomainException('Akun Admin demo terkunci selama mode demo aktif agar tetap dapat diakses oleh penguji lain.');
         }
 
         if ($actor !== null && (int) $actor->id === (int) $target->id && ! $makeSuperAdmin) {
@@ -124,10 +104,6 @@ class AdminAccountService
 
         if (! $target->isAdmin()) {
             throw new DomainException('Hanya akun dengan peran admin yang dapat dikelola di sini.');
-        }
-
-        if ($actor !== null && self::isProtectedDemoAdmin($target)) {
-            throw new DomainException('Akun Admin demo terkunci selama mode demo aktif agar tetap dapat diakses oleh penguji lain.');
         }
 
         if ($actor !== null && (int) $actor->id === (int) $target->id && ! $active) {
@@ -180,10 +156,6 @@ class AdminAccountService
 
         if (! $target->isAdmin()) {
             throw new DomainException('Hanya password akun admin yang dapat direset dari menu ini.');
-        }
-
-        if ($actor !== null && self::isProtectedDemoAdmin($target)) {
-            throw new DomainException('Akun Admin demo terkunci selama mode demo aktif agar tetap dapat diakses oleh penguji lain.');
         }
 
         if (mb_strlen($newPassword) < 8) {

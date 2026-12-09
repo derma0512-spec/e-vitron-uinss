@@ -93,7 +93,6 @@
 
                             @if($hasTroubledVideotron && in_array($dispStatus, ['menunggu', 'terjadwal', 'tayang']))
                                 <span class="hidden sm:inline-flex items-center gap-1 text-[8.5px] sm:text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 sm:py-0.5 rounded-md border border-amber-200" title="Salah satu perangkat target sedang mengalami kendala / perbaikan">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                     <span>Perangkat Terkendala</span>
                                 </span>
                             @endif

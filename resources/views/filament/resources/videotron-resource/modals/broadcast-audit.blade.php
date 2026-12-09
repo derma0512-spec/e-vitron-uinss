@@ -47,8 +47,7 @@
             </div>
             <div style="min-width: 0; flex: 1;">
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                    <span style="display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.6875rem; font-weight: 700; color: {{ $deviceCondition['color'] }}; background: {{ $deviceCondition['bg'] }}; border: 1px solid {{ $deviceCondition['border'] }}; padding: 0.1rem 0.5rem; border-radius: 9999px; line-height: 1.25;">
-                        <span style="width: 6px; height: 6px; border-radius: 9999px; background: {{ $deviceCondition['dot'] }}; display: inline-block;"></span>
+                    <span style="display: inline-flex; align-items: center; font-size: 0.6875rem; font-weight: 700; color: {{ $deviceCondition['color'] }}; background: {{ $deviceCondition['bg'] }}; border: 1px solid {{ $deviceCondition['border'] }}; padding: 0.1rem 0.55rem; border-radius: 9999px; line-height: 1.25;">
                         {{ $deviceCondition['label'] }}
                     </span>
                     <span style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.71875rem; font-weight: 600; color: #475569;">

@@ -170,7 +170,6 @@
                                 <template x-for="item in selectedVideotronDetails" :key="item.id">
                                     <div class="flex items-center justify-between py-1.5 px-2.5 text-xs">
                                         <div class="flex items-center gap-1.5 min-w-0 pr-2">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
                                             <span class="font-semibold text-slate-700 text-[11px] truncate" x-text="item.name"></span>
                                         </div>
                                         <span class="font-mono font-bold text-[#0E4D3C] text-[11px] shrink-0" x-text="`${item.resolution} px`"></span>

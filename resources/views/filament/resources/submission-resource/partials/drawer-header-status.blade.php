@@ -296,8 +296,7 @@
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 0.625rem; flex-shrink: 0;">
-                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; background: {{ $detailBadge['bg'] }}; color: {{ $detailBadge['text'] }}; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
-                            <span style="width: 0.45rem; height: 0.45rem; border-radius: 9999px; background: {{ $detailBadge['dot'] }};"></span>
+                        <span style="display: inline-flex; align-items: center; padding: 0.3rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; background: {{ $detailBadge['bg'] }}; color: {{ $detailBadge['text'] }}; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
                             {{ $detailBadge['label'] }}
                         </span>
                         

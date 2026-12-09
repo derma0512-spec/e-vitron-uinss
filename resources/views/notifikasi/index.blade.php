@@ -187,8 +187,7 @@
                             <div class="space-y-1.5 flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     @if($isUnread)
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D9A93B] text-[#0E4D3C] shadow-2xs">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-[#0E4D3C] animate-pulse"></span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D9A93B] text-[#0E4D3C] shadow-2xs">
                                             Belum Dibaca
                                         </span>
                                     @else

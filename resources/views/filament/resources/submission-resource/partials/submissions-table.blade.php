@@ -19,10 +19,6 @@
                             style="font-size: 0.6875rem; font-weight: 700; color: {{ $this->statusFilter === 'menunggu' ? '#92400E' : '#B45309' }}; background: {{ $this->statusFilter === 'menunggu' ? '#FEF3C7' : '#FFFBEB' }}; border: 1px solid {{ $this->statusFilter === 'menunggu' ? '#F59E0B' : '#FDE68A' }}; padding: 0.15rem 0.6rem; border-radius: 9999px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: all 150ms ease; box-shadow: 0 1px 2px rgba(217, 119, 6, 0.08);"
                             title="{{ $this->statusFilter === 'menunggu' ? 'Klik untuk kembali ke semua pengajuan' : 'Klik untuk langsung memfilter pengajuan yang perlu direview' }}"
                         >
-                            <span style="position: relative; display: inline-flex; width: 7px; height: 7px;">
-                                <span style="position: absolute; display: inline-flex; height: 100%; width: 100%; border-radius: 9999px; background: #F59E0B; opacity: 0.75; animation: sipetron-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
-                                <span style="position: relative; display: inline-flex; border-radius: 9999px; width: 7px; height: 7px; background: #D97706;"></span>
-                            </span>
                             <span>{{ $counts['menunggu'] }} Perlu Direview</span>
                         </button>
                     @endif
@@ -160,8 +156,7 @@
                                 {{-- 5. Status Pengajuan --}}
                                 <td class="sipetron-col-status" style="white-space: nowrap; padding-left: 0.5rem; padding-right: 0.5rem;">
                                     <div class="sipetron-cell-center">
-                                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.22rem 0.65rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 700; background: {{ $statusBadge['bg'] }}; color: {{ $statusBadge['text'] }}; border: 1px solid {{ $statusBadge['border'] }};" @if($isApplicantChanged) title="{{ $item->last_applicant_change_summary }}" @endif>
-                                            <span style="width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: {{ $statusBadge['dot'] }};"></span>
+                                        <span style="display: inline-flex; align-items: center; padding: 0.22rem 0.65rem; border-radius: 9999px; font-size: 0.6875rem; font-weight: 700; background: {{ $statusBadge['bg'] }}; color: {{ $statusBadge['text'] }}; border: 1px solid {{ $statusBadge['border'] }};" @if($isApplicantChanged) title="{{ $item->last_applicant_change_summary }}" @endif>
                                             {{ $statusBadge['label'] }}
                                         </span>
                                     </div>

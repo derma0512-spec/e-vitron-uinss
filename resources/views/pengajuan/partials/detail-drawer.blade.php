@@ -289,7 +289,6 @@
                             @endphp
                             <div class="flex items-center justify-between text-xs gap-1.5">
                                 <span class="font-bold text-slate-800 truncate text-[11px] flex items-center gap-1.5">
-                                    <span class="h-1.5 w-1.5 rounded-full {{ $isTroubled ? 'bg-amber-500 animate-pulse' : 'bg-[#0E4D3C]' }}"></span>
                                     <span>{{ $v->name }}</span>
                                 </span>
                                 <div class="flex items-center gap-1 shrink-0">

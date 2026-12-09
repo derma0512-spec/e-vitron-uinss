@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Services\AdminAccountService;
 use App\Services\BridgeSSOService;
 use Filament\Notifications\Actions\Action as NotificationAction;
 use Filament\Notifications\Notification as FilamentNotification;
@@ -238,20 +237,6 @@ class AuthController extends Controller
 
         // 2. Skenario PENGAJU: Wajib menggunakan nomor identitas (angka)
         if (ctype_digit($input)) {
-            $demoIdentifier = trim((string) config('services.demo.applicant_identifier'));
-            if (! app()->isProduction() && config('services.demo.quick_login') && $demoIdentifier !== '' && $input === $demoIdentifier) {
-                $localDemoApplicant = User::where('identifier', $input)
-                    ->whereIn('role', ['mahasiswa', 'dosen'])
-                    ->first();
-
-                if ($localDemoApplicant && $localDemoApplicant->isApproved() && Hash::check($password, $localDemoApplicant->password)) {
-                    Auth::login($localDemoApplicant, $request->boolean('remember'));
-                    $request->session()->regenerate();
-
-                    return redirect()->route('home')->with('success', 'Selamat datang, '.$localDemoApplicant->name.'!');
-                }
-            }
-
             $bridgeSSO = app(BridgeSSOService::class);
 
             if ($bridgeSSO->isEnabled()) {
@@ -384,12 +369,6 @@ class AuthController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-
-        if (AdminAccountService::isProtectedDemoAdmin($user)) {
-            return response()->json([
-                'message' => 'Akun Admin demo tidak dapat diubah password-nya selama mode demo aktif agar tetap dapat diakses penguji lain.',
-            ], 403);
-        }
 
         $request->validate([
             'current_password' => 'required|string',

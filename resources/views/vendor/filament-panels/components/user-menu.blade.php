@@ -107,7 +107,6 @@
                     <div class="sipetron-header-name">{{ $name }}</div>
                     <div class="sipetron-header-email">{{ $email }}</div>
                     <div class="sipetron-header-role-badge">
-                        <span class="sipetron-header-role-dot"></span>
                         <span>{{ $roleLabel }}</span>
                     </div>
                 </div>

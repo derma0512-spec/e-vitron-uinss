@@ -1,6 +1,6 @@
 # 🖥️ E-VITRON — Sistem Layanan & Kurasi Penayangan Videotron UIN Siber Syekh Nurjati Cirebon
 
-**E-VITRON** (*Electronic Videotron System*) adalah aplikasi web berbasis **Laravel 13 & Filament v3 (PHP 8.3)** untuk digitalisasi layanan permohonan, kurasi konten, penjadwalan, audit penayangan, dan pelaporan arsip pada perangkat layar videotron kampus **UIN Siber Syekh Nurjati Cirebon (UINSSC)** yang dikelola bersama **UPT TIK (PUSTIKOM) UINSSC**.
+**E-VITRON** (*Electronic Videotron System*) adalah aplikasi web berbasis **Laravel 13 & Filament v3 (PHP 8.3)** untuk digitalisasi layanan permohonan, kurasi konten, penjadwalan, audit penayangan, dan pelaporan arsip pada perangkat layar videotron kampus **UIN Siber Syekh Nurjati Cirebon (UINSSC)** yang dikelola bersama **UPT TIK (PUSTIKOM) UINSSC** dan beroperasi resmi pada domain **`https://vitron.uinssc.ac.id`**.
 
 > **Catatan Penamaan Internal (*Legacy Identifier*):**  
 > Pada tahap awal pengembangan aplikasi ini bernama **SIPETRON** sebelum resmi berganti merek menjadi **E-VITRON**. Beberapa pengenal internal seperti [`config/sipetron.php`](config/sipetron.php), *cache key* `sipetron_settings_cache`, CSS [`public/css/sipetron-custom.css`](public/css/sipetron-custom.css), serta perintah Artisan `sipetron:*` sengaja dipertahankan untuk menjaga kompatibilitas kode dan pengujian.
@@ -20,7 +20,7 @@
 
 ## 🚀 Panduan Instalasi & Setup Lokal
 
-> **Penting tentang `.env.example`:** File `.env.example` sudah dikonfigurasi sebagai templat siap produksi (`APP_ENV=production`, `APP_DEBUG=false`, `DB_CONNECTION=mysql`, `SESSION_DRIVER=database`, `CACHE_STORE=database`, `MAIL_MAILER=brevo`, `TRUSTED_PROXIES=127.0.0.1,::1`, `DEMO_QUICK_LOGIN=false`). Untuk pengembangan lokal (misalnya Laragon), cukup ubah `APP_ENV=local`, `APP_DEBUG=true`, kredensial MySQL lokal, dan aktifkan `BRIDGE_SSO_SIMULATE=true` bila belum terhubung ke jaringan API kampus.
+> **Penting tentang `.env.example`:** File `.env.example` sudah dikonfigurasi sebagai templat siap produksi (`APP_ENV=production`, `APP_DEBUG=false`, `DB_CONNECTION=mysql`, `SESSION_DRIVER=database`, `SESSION_ENCRYPT=true`, `CACHE_STORE=database`, `MAIL_MAILER=brevo`, `TRUSTED_PROXIES=127.0.0.1,::1`, `BRIDGE_SSO_SIMULATE=false`). Untuk pengembangan lokal (misalnya Laragon), cukup ubah `APP_ENV=local`, `APP_DEBUG=true`, kredensial MySQL lokal, dan aktifkan `BRIDGE_SSO_SIMULATE=true` bila belum terhubung ke jaringan API kampus.
 
 ```bash
 # 1. Masuk ke direktori proyek & instal dependensi
@@ -126,11 +126,12 @@ flowchart TD
     D -->|"today > end_date"| I["display_status: selesai"]
 ```
 
-### 3. Aturan Kata Kunci Wajib saat Permintaan Revisi
-Pada `App\Services\SubmissionDecisionService::requestRevision()`:
-* Jika admin meminta revisi tanpa parameter `revisionType` eksplisit, sistem memeriksa isi catatan (`$feedback`, minimal 5 karakter).
-* Catatan **wajib** memuat kata kunci dokumen/surat (`surat`, `pdf`, `dokumen`, `stempel`, `ttd`, `berkas`, dll.) dan/atau kata kunci materi (`drive`, `link`, `video`, `poster`, `resolusi`, `durasi`, `materi`, dll.).
-* Jika keduanya tidak ditemukan, service akan melempar `DomainException`. Nilai terdeteksi (`surat`, `materi`, atau `keduanya`) dibaca oleh `$submission->effective_revision_type` untuk menentukan *field* mana saja yang muncul pada form revisi di [`SubmitRevisionRequest.php`](app/Http/Requests/SubmitRevisionRequest.php).
+### 3. Perubahan Konten/Jadwal Mandiri oleh Pemohon & Aturan Revisi
+* **Perubahan Mandiri (`POST /pengajuan/{ticket_code}/perubahan`):** Pemohon dapat memperbarui tautan Google Drive, melaporkan pembaruan file di folder Drive yang sama, mengubah jadwal tayang, atau mengganti surat PDF selama tiket berstatus aktif (`menunggu`, `terjadwal`, atau `tayang`). Sistem otomatis mengembalikan status ke `menunggu` (menampilkan badge **Review Perubahan** di panel admin), mereset status unduh materi bila perlu, mengirim notifikasi lonceng Filament + email `AdminSubmissionChangedNotification` (antrean *queueable* ke seluruh admin aktif & `admin_notification_emails`), serta menerapkan jeda *cooldown* **10 menit per tiket** untuk mencegah *email flooding*.
+* **Aturan Kata Kunci Wajib saat Permintaan Revisi (`SubmissionDecisionService::requestRevision()`):**
+  * Jika admin meminta revisi tanpa parameter `revisionType` eksplisit, sistem memeriksa isi catatan (`$feedback`, minimal 5 karakter).
+  * Catatan **wajib** memuat kata kunci dokumen/surat (`surat`, `pdf`, `dokumen`, `stempel`, `ttd`, `berkas`, dll.) dan/atau kata kunci materi (`drive`, `link`, `video`, `poster`, `resolusi`, `durasi`, `materi`, dll.).
+  * Jika keduanya tidak ditemukan, service akan melempar `DomainException`. Nilai terdeteksi (`surat`, `materi`, atau `keduanya`) dibaca oleh `$submission->effective_revision_type` untuk menentukan *field* mana saja yang diizinkan di [`SubmitRevisionRequest.php`](app/Http/Requests/SubmitRevisionRequest.php) (*field* di luar jenis revisi ditolak dengan aturan `prohibited`).
 
 ### 4. Rotasi Tayang & Sinkronisasi Kondisi Perangkat
 * **Rotasi Playlist Bersamaan:** `SubmissionDecisionService::checkAvailabilityAndConflicts()` **mengizinkan** beberapa pengajuan disetujui pada layar dan rentang tanggal yang sama (karena videotron memutar materi secara *looping playlist* bergilir), namun **menolak persetujuan** bila perangkat sasaran sedang `is_active = false` atau berkondisi `gangguan` / `dalam_perbaikan` / `rusak`.
@@ -153,7 +154,7 @@ Pada `App\Services\SubmissionDecisionService::requestRevision()`:
 | :--- | :--- |
 | `users` | Data pengguna (`admin`, `mahasiswa`, `dosen`, `tendik`, `mitra`), `identifier`, `auth_type` (`local`/`campus_sso`), `account_status` (`pending`/`approved`/`rejected`). |
 | `videotrons` | Data master 6 titik videotron kampus (`name`, `location`, `resolution`, `orientation`, `operating_hours`, `condition`, `is_active`). |
-| `submissions` | Data inti pengajuan (`ticket_code`, `content_type`, `gdrive_link`, `surat_peminjaman`, `video_duration_seconds`, `start_date`, `end_date`, `status`, `material_downloaded_at`). |
+| `submissions` | Data inti pengajuan (`ticket_code`, `content_type`, `gdrive_link`, `surat_peminjaman`, `video_duration_seconds`, `start_date`, `end_date`, `status`, `material_downloaded_at`, `last_applicant_change_at`, `last_applicant_change_summary`). |
 | `submission_videotron` | Tabel *pivot* relasi *many-to-many* antara `submissions` dan `videotrons` beserta `playback_status`. |
 | `submission_revisions` | Riwayat permintaan revisi admin dan balasan perbaikan (`revision_type`, `admin_feedback`, `previous_*`, `new_*`, `user_reply`). |
 | `submission_status_histories` | Log audit transisi status pengajuan (`from_status`, `to_status`, `notes`, `user_id` admin/pelaku). |
@@ -174,29 +175,30 @@ Pada `App\Services\SubmissionDecisionService::requestRevision()`:
 │   │   └── Widgets/                           # SubmissionTrendChartWidget, UpcomingBroadcastsWidget, VideotronUsageChartWidget
 │   ├── Http/
 │   │   ├── Controllers/                       # AuthController, HomeController, SubmissionController, NotificationController, RecapPrintController
-│   │   ├── Middleware/                        # EnsureAdminRole, EnsureApplicantRole, FilamentAuthenticate, PreventBackHistory, SecurityHeaders
-│   │   ├── Requests/                          # StoreSubmissionRequest, SubmitRevisionRequest
+│   │   ├── Middleware/                        # EnsureAccountApproved, EnsureAdminRole, EnsureApplicantRole, FilamentAuthenticate, PreventBackHistory, SecurityHeaders
+│   │   ├── Requests/                          # StoreSubmissionRequest, SubmitRevisionRequest, UpdateSubmissionByApplicantRequest
 │   │   └── Responses/                         # FilamentLogoutResponse
 │   ├── Mail/Transport/
 │   │   └── BrevoApiTransport.php              # Transport email HTTPS API Brevo (port 443, aman bila SMTP diblokir)
 │   ├── Models/                                # User, Videotron, Submission, SubmissionRevision, SubmissionStatusHistory, Setting
-│   ├── Notifications/                         # AccountApprovalNotification, AdminAlertNotification, SubmissionStatusNotification, VideotronConditionNotification
+│   ├── Notifications/                         # AccountApprovalNotification, AdminAlertNotification, AdminSubmissionChangedNotification, SubmissionStatusNotification, VideotronConditionNotification
 │   ├── Observers/                             # SubmissionObserver (auto-notify ke admin saat pengajuan baru)
-│   ├── Policies/                              # SubmissionPolicy (otorisasi view, downloadSurat, cancel, submitRevision)
+│   ├── Policies/                              # SubmissionPolicy, UserPolicy, VideotronPolicy
 │   ├── Providers/                             # AppServiceProvider & Filament\AdminPanelProvider
 │   ├── Services/
 │   │   ├── AdminAccountService.php            # Manajemen akun Super Admin & Admin Operator (kuorum min. 1 Super Admin aktif)
 │   │   ├── ArchiveReportExportService.php     # Pembuat PDF Rekap (DomPDF) & Excel .xlsx native (ZipArchive)
-│   │   ├── BridgeSSOService.php               # Integrasi & mode simulasi API Bridge SSO UINSSC
-│   │   └── SubmissionDecisionService.php      # Logika Approve, RequestRevision, Reject, Takedown Checklist, & MarkMaterialDownloaded
+│   │   ├── BridgeSSOService.php               # Integrasi API Bridge SSO UINSSC (simulasi otomatis terkunci di production)
+│   │   ├── SubmissionDecisionService.php      # Logika Approve, RequestRevision, Reject, & MarkMaterialDownloaded (dengan row-lock & optimistic check)
+│   │   └── VideotronPlaybackService.php       # Audit penayangan aktif & Takedown Checklist pasca masa tayang
 │   └── Support/helpers.php                    # Fungsi global setting()
 ├── config/
 │   ├── services.php                           # Konfigurasi bridge_sso & brevo
 │   ├── sipetron.php                           # Default penandatangan cetak laporan
 │   └── trustedproxy.php                       # Konfigurasi TRUSTED_PROXIES untuk reverse proxy Nginx/cloud
 ├── database/
-│   ├── migrations/                            # 20 berkas migrasi skema & indeks performa jangka panjang
-│   └── seeders/                               # DatabaseSeeder, SettingSeeder, VideotronSeeder, ExhibitionDemoSeeder, dll.
+│   ├── migrations/                            # 21 berkas migrasi skema & indeks performa jangka panjang
+│   └── seeders/                               # DatabaseSeeder, SettingSeeder, VideotronSeeder
 ├── public/
 │   ├── css/sipetron-custom.css                # Styling kustom Panel Admin Filament
 │   ├── downloads/                             # Template surat resmi: Template-Surat-Permohonan-Videotron-UINSSC.docx
@@ -205,7 +207,7 @@ Pada `App\Services\SubmissionDecisionService::requestRevision()`:
 ├── resources/views/
 │   ├── admin/                                 # Template cetak & PDF admin (recap-pdf, recap-print, submission-single-pdf, partials/kop-surat)
 │   ├── auth/                                  # Login, Register & partials/footer-and-help-modal
-│   ├── emails/                                # Template email account-approval & submission-status
+│   ├── emails/                                # Template email account-approval, submission-status, & admin-submission-changed
 │   ├── errors/                                # Halaman galat kustom 403, 404, 419, 429, 500, 503
 │   ├── filament/                              # View & partials kustom Pages, Resources, Widgets, Modals
 │   ├── layouts/                               # Portal layout & partials (Navbar, Notif Drawer, Toast, Scripts)
@@ -215,7 +217,7 @@ Pada `App\Services\SubmissionDecisionService::requestRevision()`:
 │   ├── console.php                            # Command sipetron:prune-storage & jadwal harian 03:00 WIB
 │   └── web.php                                # Rute Auth, Beranda/Panduan, Pengajuan, Notifikasi, & Admin Export/Print
 ├── storage/app/private/surat_peminjaman/      # Penyimpanan privat PDF surat permohonan (non-public)
-└── tests/                                     # 2 Unit test + 17 Feature test suites (19 kelas uji PHPUnit)
+└── tests/                                     # 2 Unit test + 21 Feature test suites (23 kelas uji, 200 kasus uji PHPUnit)
 ```
 
 ---
@@ -224,7 +226,7 @@ Pada `App\Services\SubmissionDecisionService::requestRevision()`:
 
 * **Portal Pemohon (`EnsureApplicantRole` + `PreventBackHistory`):**
   * `/` (`home`), `/informasi` (`panduan`), `/login`, `/register`, `/logout`
-  * `/pengajuan` (`index`), `/pengajuan/baru` (`create`), `POST /pengajuan/simpan` (`store`), `/pengajuan/{ticket_code}` (`show`), `/pengajuan/{ticket_code}/cetak` (`printProof` $\rightarrow$ [`bukti-pengajuan-pdf.blade.php`](resources/views/pengajuan/bukti-pengajuan-pdf.blade.php)), `POST /pengajuan/{ticket_code}/batal`, `POST /pengajuan/{ticket_code}/revisi`
+  * `/pengajuan` (`index`), `/pengajuan/baru` (`create`), `POST /pengajuan/simpan` (`store`), `/pengajuan/{ticket_code}` (`show`), `/pengajuan/{ticket_code}/cetak` (`printProof` $\rightarrow$ [`bukti-pengajuan-pdf.blade.php`](resources/views/pengajuan/bukti-pengajuan-pdf.blade.php)), `POST /pengajuan/{ticket_code}/batal`, `POST /pengajuan/{ticket_code}/revisi`, `POST /pengajuan/{ticket_code}/perubahan` (`submitChange`)
   * `/pengajuan/{ticket_code}/surat` (`downloadSurat` — dilindungi `SubmissionPolicy::downloadSurat`, hanya pemilik tiket atau admin)
   * `/notifikasi/*` (JSON polling `cek-terbaru`, tandai baca, hapus semua)
 * **Panel Admin Filament (`/admin`, `FilamentAuthenticate` + `EnsureAdminRole`):**
@@ -259,8 +261,9 @@ Panduan ini menjaga performa dan keamanan sistem pada VPS Linux (termasuk aaPane
    ```dotenv
    APP_ENV=production
    APP_DEBUG=false
-   APP_URL=https://evitron.uinssc.ac.id   # Gunakan http://<domain-sementara> saat belum ada SSL
-   SESSION_SECURE_COOKIE=true             # Set false selama masih HTTP, wajib true setelah HTTPS aktif
+   APP_URL=https://vitron.uinssc.ac.id
+   SESSION_ENCRYPT=true
+   SESSION_SECURE_COOKIE=true
    TRUSTED_PROXIES=127.0.0.1,::1
 
    LOG_CHANNEL=stack
@@ -271,10 +274,9 @@ Panduan ini menjaga performa dan keamanan sistem pada VPS Linux (termasuk aaPane
    SESSION_DRIVER=database
    CACHE_STORE=database
 
-   # Aktifkan SSO resmi kampus & matikan seluruh mode demo/simulasi
+   # Aktifkan SSO resmi kampus & pastikan mode simulasi nonaktif
    BRIDGE_SSO_ENABLED=true
    BRIDGE_SSO_SIMULATE=false
-   DEMO_QUICK_LOGIN=false
 
    # Email Notifikasi: pilih "brevo" (HTTPS API port 443, aman bila port SMTP diblokir) atau "smtp"
    QUEUE_CONNECTION=sync
@@ -317,7 +319,7 @@ Panduan ini menjaga performa dan keamanan sistem pada VPS Linux (termasuk aaPane
 
 ## 🧪 Pengujian Otomatis & Standar Kualitas Kode
 
-Seluruh fitur utama, aturan bisnis, keamanan OWASP, manajemen Super Admin, dan tampilan responsif diuji otomatis menggunakan PHPUnit (**19 kelas uji: 2 Unit + 17 Feature**):
+Seluruh fitur utama, aturan bisnis, keamanan OWASP (termasuk verifikasi Audit Keamanan Fase 1–3), manajemen Super Admin, dan tampilan responsif diuji otomatis menggunakan PHPUnit (**23 kelas uji: 2 Unit + 21 Feature, 200 kasus uji**):
 
 ```bash
 # Menjalankan seluruh rangkaian pengujian (menggunakan SQLite :memory: sesuai phpunit.xml)
@@ -327,7 +329,8 @@ php artisan test --compact
 vendor/bin/pint --dirty
 ```
 
-### Keamanan Bawaan yang Diterapkan
-1. **Private Storage, Anti-IDOR, & Header Aman:** Berkas PDF surat (maksimal `2 MB`, validasi MIME & ekstensi `.pdf` ganda di `StoreSubmissionRequest` / `SubmitRevisionRequest`) disimpan di disk lokal privat `storage/app/private/surat_peminjaman`, hanya disajikan lewat controller terotorisasi (`SubmissionPolicy::downloadSurat`), dilengkapi penjagaan *path traversal*, serta sanitasi header `Content-Disposition` melalui `Symfony\Component\HttpFoundation\HeaderUtils::makeDisposition()`.
-2. **Sanitasi Input & URL Whitelist:** Tag HTML/`<script>`/`javascript:` dibersihkan di `StoreSubmissionRequest::sanitizePlainText()`, data dinamis toast/notifikasi di-*escape* sebelum masuk DOM, dan tautan materi dibatasi ke domain resmi `drive.google.com` atau `docs.google.com`.
-3. **Header Keamanan, Rate Limiting, & RBAC Admin:** Middleware [`SecurityHeaders`](app/Http/Middleware/SecurityHeaders.php) menerapkan CSP, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, serta `HSTS` otomatis saat HTTPS; `PreventBackHistory` (`no-store`) aktif pada rute terautentikasi; *rate limiter* aktif pada `/login`, `/register`, `/pengajuan/simpan`, `/revisi`, dan `/admin/change-password`; serta pemisahan hak akses **Super Admin** dan **Admin Operator** dilengkapi kuorum minimal 1 Super Admin aktif.
+### Keamanan Bawaan & Hardening Audit yang Diterapkan
+1. **Private Storage, Anti-IDOR, & Sandbox PDF:** Berkas PDF surat (maksimal `2 MB`, validasi MIME, ekstensi `.pdf`, serta aturan [`SafePdfContent`](app/Rules/SafePdfContent.php) anti-polyglot PHP & skrip aktif PDF) disimpan di disk lokal privat `storage/app/private/surat_peminjaman`, hanya disajikan lewat controller terotorisasi (`SubmissionPolicy::downloadSurat`), dilengkapi penjagaan *path traversal* & prefix direktori, header `Content-Security-Policy: default-src 'none'; sandbox`, serta sanitasi `Content-Disposition`. PDF lama yang tidak direferensikan otomatis dibersihkan saat diganti.
+2. **Sanitasi Input, URL Whitelist, & Anti-XSS:** Tag HTML/`<script>`/`javascript:` dibersihkan di `StoreSubmissionRequest::sanitizePlainText()`, tautan materi dibatasi ketat (`https://drive.google.com` / `https://docs.google.com`, `Submission::safe_gdrive_url`), `template_doc_url` & redirect notifikasi divalidasi skema/host-nya, serta seluruh interpolasi JS memakai `@js(...)`.
+3. **Autentikasi Persisten Livewire, RBAC, & Concurrency Safety:** `AdminPanelProvider` mendaftarkan `FilamentAuthenticate` & `AuthenticateSession` sebagai *Livewire Persistent Middleware*, dilengkapi guard `isActiveAdmin()`, `UserPolicy`, `VideotronPolicy`, `EnsureAccountApproved`, pencabutan sesi saat akun dinonaktifkan, `SESSION_ENCRYPT=true`, serta `lockForUpdate()` + pemeriksaan versi `updated_at` pada transisi status pengajuan untuk mencegah *race condition* (TOCTOU).
+4. **Header Keamanan, Rate Limiting, & Production Guards:** Middleware [`SecurityHeaders`](app/Http/Middleware/SecurityHeaders.php) menerapkan CSP, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, serta `HSTS` saat HTTPS; `PreventBackHistory` (`no-store`) aktif pada portal & panel admin; *rate limiter* aktif pada `/login`, `/register`, `/pengajuan`, `/simpan`, `/batal`, `/revisi`, `/perubahan` (+ cooldown 10 menit/tiket), dan `/admin/change-password`; serta `BRIDGE_SSO_SIMULATE` & `sipetron:clean-user-demo-data` dikunci mati di lingkungan `production`.

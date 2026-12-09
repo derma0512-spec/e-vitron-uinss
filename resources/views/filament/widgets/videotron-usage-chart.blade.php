@@ -112,8 +112,7 @@
                         <div style="font-size: 0.8125rem; font-weight: 700; color: #0F172A; line-height: 1.25; margin-top: 0.125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             {{ $topDevice?->name ?? 'Videotron Masjid' }}
                         </div>
-                        <div style="font-size: 0.6875rem; color: #16A34A; font-weight: 700; line-height: 1.2; margin-top: 0.125rem; display: flex; align-items: center; gap: 0.25rem;">
-                            <span class="sipetron-status-pulse" style="width: 0.35rem; height: 0.35rem; border-radius: 9999px; background: #16A34A; display: inline-block;"></span>
+                        <div style="font-size: 0.6875rem; color: #16A34A; font-weight: 700; line-height: 1.2; margin-top: 0.125rem;">
                             {{ $topDevice?->total_usage ?? 0 }}x Penayangan
                         </div>
                     </div>
@@ -131,8 +130,7 @@
                         <div style="font-size: 0.8125rem; font-weight: 700; color: #0F172A; line-height: 1.25; margin-top: 0.125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             <span style="font-weight: 800; font-size: 0.9375rem;">{{ $totalUsageSum ?? 0 }}</span> Penayangan
                         </div>
-                        <div style="font-size: 0.6875rem; color: #64748B; font-weight: 600; line-height: 1.2; margin-top: 0.125rem; display: flex; align-items: center; gap: 0.25rem;">
-                            <span style="width: 0.35rem; height: 0.35rem; border-radius: 9999px; background: #94A3B8; display: inline-block;"></span>
+                        <div style="font-size: 0.6875rem; color: #64748B; font-weight: 600; line-height: 1.2; margin-top: 0.125rem;">
                             Tersebar di {{ $totalDevices ?? 5 }} titik layar
                         </div>
                     </div>
