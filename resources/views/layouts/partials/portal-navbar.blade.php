@@ -118,7 +118,7 @@
                     @endif
                     <span>{{ $initials }}</span>
                   </div>
-                  <span class="evitron-profile-name inline-block text-[13.5px] font-bold text-[#123F33] leading-none">{{ $userName }}</span>
+                  <span class="evitron-profile-name inline-block text-[13.5px] font-bold text-[#123F33] leading-snug">{{ $userName }}</span>
                   <svg class="h-3.5 w-3.5 text-[#5B7A70] transition-transform duration-150 stroke-[1.8]" id="profile-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                   </svg>
@@ -141,7 +141,7 @@
                     </div>
 
                     <!-- Nama Lengkap -->
-                    <p class="text-[13px] font-bold text-slate-800 leading-tight truncate w-full px-0.5" title="{{ $userName }}">
+                    <p class="text-[13px] font-bold text-slate-800 leading-snug truncate w-full px-0.5" title="{{ $userName }}">
                       {{ $userName }}
                     </p>
 
@@ -221,7 +221,7 @@
 
               <!-- Nama & Identitas Pengguna -->
               <div class="min-w-0 flex-1">
-                <h3 class="text-[15px] font-extrabold text-slate-900 tracking-tight leading-tight truncate" title="{{ $userName }}">
+                <h3 class="text-[15px] font-extrabold text-slate-900 tracking-tight leading-snug truncate" title="{{ $userName }}">
                   {{ $userName }}
                 </h3>
                 @if(!empty($userIdentifier))

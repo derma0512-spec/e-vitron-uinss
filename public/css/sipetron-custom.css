@@ -455,7 +455,7 @@
         font-size: 0.8125rem !important;
         font-weight: 700 !important;
         color: #123F33 !important;
-        line-height: 1.15 !important;
+        line-height: 1.35 !important;
         max-width: 8.5rem !important;
         white-space: nowrap !important;
         overflow: hidden !important;
@@ -465,7 +465,7 @@
         font-size: 0.6875rem !important;
         font-weight: 400 !important;
         color: #71887F !important;
-        line-height: 1 !important;
+        line-height: 1.15 !important;
         white-space: nowrap !important;
     }
     .sipetron-user-chevron {
