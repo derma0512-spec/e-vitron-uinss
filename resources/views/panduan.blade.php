@@ -377,7 +377,7 @@
             </div>
 
             <div class="flex items-center gap-3 z-10 shrink-0 w-full sm:w-auto">
-                <a href="https://wa.me/{{ $waLink }}?text=Halo%20Admin%20SIPETRON%20UIN%20SSC,%20saya%20ingin%20berkonsultasi%20mengenai%20penayangan%20videotron." target="_blank"
+                <a href="https://wa.me/{{ $waLink }}?text=Halo%20Admin%20E-VITRON%20UIN%20SSC,%20saya%20ingin%20berkonsultasi%20mengenai%20penayangan%20videotron." target="_blank"
                    class="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold bg-[#D9A93B] text-[#0E4D3C] shadow-md hover:bg-[#C5942B] hover:-translate-y-0.5 transition-all duration-200 select-none">
                     <svg class="h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12.01 2c-5.5 0-9.97 4.47-9.97 9.97 0 1.76.46 3.48 1.33 4.99L2 22l5.22-1.37c1.45.79 3.09 1.21 4.78 1.21 5.5 0 9.98-4.47 9.98-9.97 0-2.66-1.04-5.16-2.92-7.04C17.17 3.04 14.67 2 12.01 2zm5.83 14.12c-.24.68-1.4 1.25-1.94 1.32-.51.07-1.15.1-3.34-.78-2.8-1.13-4.59-3.99-4.73-4.18-.14-.19-1.14-1.52-1.14-2.9 0-1.38.72-2.06.98-2.35.26-.28.56-.35.75-.35.19 0 .38 0 .54.01.17.01.4-.06.63.48.24.57.81 1.97.88 2.11.07.14.12.31.02.5-.1.19-.15.31-.29.47-.14.16-.3.35-.43.47-.14.14-.29.3-.12.59.16.29.73 1.21 1.57 1.96 1.08.97 1.99 1.27 2.28 1.41.28.14.45.12.61-.07.17-.19.72-.84.91-1.13.19-.28.38-.24.64-.14.26.09 1.66.78 1.94.92.28.14.47.21.54.33.07.12.07.69-.17 1.37z"/>

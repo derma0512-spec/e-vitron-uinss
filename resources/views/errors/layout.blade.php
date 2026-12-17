@@ -209,7 +209,7 @@
                             <span x-text="copiedEmail ? 'Tersalin! ✓' : 'Salin'">Salin</span>
                         </button>
                         <a 
-                            href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=info@uinssc.ac.id&amp;su=Bantuan%20Layanan%20SIPETRON%20UIN%20SSC" target="_blank" rel="noopener noreferrer"
+                            href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=info@uinssc.ac.id&amp;su=Bantuan%20Layanan%20E-VITRON%20UIN%20SSC" target="_blank" rel="noopener noreferrer"
                             class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F3D2E] hover:bg-[#0A2A20] transition-colors inline-flex items-center gap-1">
                             Kirim
                         </a>
