@@ -344,9 +344,19 @@
                                     <span class="text-rose-500">*</span>
                                 </label>
                                 @if(setting('template_doc_url'))
-                                    @php $tplDocUrl = (string) setting('template_doc_url'); @endphp
+                                    @php
+                                        $tplDocUrl = (string) setting('template_doc_url');
+                                        $tplDocPath = (string) (parse_url($tplDocUrl, PHP_URL_PATH) ?? '');
+                                        $isDocxTpl = str_ends_with(strtolower($tplDocPath), '.docx');
+                                        if ($isDocxTpl && str_starts_with($tplDocUrl, '/') && ! str_contains($tplDocUrl, '?')) {
+                                            $tplDocVersion = @filemtime(public_path(ltrim($tplDocPath, '/')));
+                                            if ($tplDocVersion) {
+                                                $tplDocUrl .= '?v=' . $tplDocVersion;
+                                            }
+                                        }
+                                    @endphp
                                     <a href="{{ $tplDocUrl }}"
-                                       @if(str_ends_with(strtolower($tplDocUrl), '.docx')) download="Template-Surat-Permohonan-Videotron-UINSSC.docx" @else target="_blank" rel="noopener noreferrer" @endif
+                                       @if($isDocxTpl) download="Template-Surat-Permohonan-Videotron-UINSSC.docx" @else target="_blank" rel="noopener noreferrer" @endif
                                        class="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#0E4D3C] hover:text-[#0a372b] bg-[#EAF5F0] hover:bg-[#d8ece2] px-2 py-0.5 rounded-md border border-[#CDE5D9] shrink-0 whitespace-nowrap transition-all shadow-2xs">
                                         <svg class="w-3 h-3 text-[#0E4D3C] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                                         <span>Template (.docx)</span>

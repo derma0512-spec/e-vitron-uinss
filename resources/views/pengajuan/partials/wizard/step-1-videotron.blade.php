@@ -119,8 +119,19 @@
                                         </p>
                                     </div>
                                     @if($templateDocUrl)
+                                        @php
+                                            $tplHref = (string) $templateDocUrl;
+                                            $tplPath = (string) (parse_url($tplHref, PHP_URL_PATH) ?? '');
+                                            $isDocxTemplate = str_ends_with(strtolower($tplPath), '.docx');
+                                            if ($isDocxTemplate && str_starts_with($tplHref, '/') && ! str_contains($tplHref, '?')) {
+                                                $tplVersion = @filemtime(public_path(ltrim($tplPath, '/')));
+                                                if ($tplVersion) {
+                                                    $tplHref .= '?v=' . $tplVersion;
+                                                }
+                                            }
+                                        @endphp
                                         <div class="pt-1.5 sm:pt-2 mt-auto">
-                                            <a href="{{ $templateDocUrl }}" @if(str_ends_with(strtolower((string) $templateDocUrl), '.docx')) download="Template-Surat-Permohonan-Videotron-UINSSC.docx" @else target="_blank" rel="noopener noreferrer" @endif 
+                                            <a href="{{ $tplHref }}" @if($isDocxTemplate) download="Template-Surat-Permohonan-Videotron-UINSSC.docx" @else target="_blank" rel="noopener noreferrer" @endif 
                                                class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0E4D3C] hover:text-[#083529] hover:underline cursor-pointer group/link">
                                                 <span>Unduh Format Surat Resmi</span>
                                                 <svg class="w-3 h-3 text-[#0E4D3C] shrink-0 transition-transform duration-150 group-hover/link:translate-x-0.5" width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
